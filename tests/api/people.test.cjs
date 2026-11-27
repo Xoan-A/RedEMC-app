@@ -1,0 +1,119 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const base = process.env.TEST_URL || 'http://localhost:8081';
+if (!base.includes('localhost') && !base.includes('127.0.0.1')) {
+    throw new Error('These write tests must target the isolated local test application.');
+}
+async function session() {
+    const response = await fetch(base + '/api/csrf.php');
+    assert.equal(response.status, 200);
+    const cookies = response.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
+    const { token } = await response.json();
+    return {
+        token, cookies,
+        async post(data, extra = {}) {
+            return fetch(base + '/api/people.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Cookie: cookies, 'X-CSRF-Token': token, ...extra },
+                body: JSON.stringify(data),
+            });
+        }
+    };
+}
+const unique = Date.now().toString(36);
+const person = (suffix, phone = '') => ({ name: 'María Núñez', email: unique + suffix + '@example.com', phone });
+
+test('HTTP contract, pagination, concurrency and security', async (t) => {
+    const client = await session();
+    await t.test('database-backed health and JSON security headers', async () => {
+        const response = await fetch(base + '/api/health.php');
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), { status: 'ok' });
+        assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+        assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+    });
+    await t.test('rejects bypassed validation and malformed types', async () => {
+        let response = await client.post({ name: ' ', email: 'invalid', phone: '+59897680102' });
+        assert.equal(response.status, 422);
+        assert.deepEqual(Object.keys((await response.json()).error.fields), ['name', 'email', 'phone']);
+        for (const data of [{ ...person('array'), email: [] }, { ...person('null'), phone: null }, { ...person('unknown'), id: 99 }]) {
+            response = await client.post(data);
+            assert.equal(response.status, 400);
+        }
+        response = await client.post({ ...person('newline'), phone: '097680102\n' });
+        assert.equal(response.status, 422);
+    });
+    await t.test('checks method, page and media type', async () => {
+        assert.equal((await fetch(base + '/api/people.php', { method: 'DELETE' })).status, 405);
+        for (const query of ['page=0', 'page=-1', 'page[]=1', 'page=1&size=1000', 'page=1.1', 'page=9999999999']) {
+            assert.equal((await fetch(base + '/api/people.php?' + query)).status, 400);
+        }
+        const wrongType = await client.post(person('media'), { 'Content-Type': 'text/plain' });
+        assert.equal(wrongType.status, 415);
+        const invalid = await fetch(base + '/api/people.php', {
+            method: 'POST', headers: { Cookie: client.cookies, 'X-CSRF-Token': client.token, 'Content-Type': 'application/json' },
+            body: '{"name":'
+        });
+        assert.equal(invalid.status, 400);
+    });
+    await t.test('requires CSRF token and matching origin', async () => {
+        assert.equal((await client.post(person('csrf'), { 'X-CSRF-Token': '' })).status, 403);
+        assert.equal((await client.post(person('origin'), { Origin: 'https://untrusted.example' })).status, 403);
+    });
+    await t.test('persists 17 contacts and lists at most eight with latest first', async () => {
+        const before = await (await fetch(base + '/api/people.php')).json();
+        for (let i = 0; i < 17; i++) {
+            const response = await client.post(person('seed' + i));
+            assert.equal(response.status, 201);
+            const saved = (await response.json()).data;
+            assert.equal(saved.phone, null);
+            assert.match(saved.created_at, /Z$/);
+        }
+        const response = await (await fetch(base + '/api/people.php')).json();
+        assert.equal(response.data.length, 8);
+        assert.equal(response.data[0].email, person('seed16').email);
+        assert.equal(response.pagination.total, before.pagination.total + 17);
+        const all = [];
+        for (let i = 1; i <= response.pagination.total_pages; i++) {
+            const result = await (await fetch(base + '/api/people.php?page=' + i)).json();
+            assert.ok(result.data.length <= 8);
+            all.push(...result.data);
+        }
+        assert.equal(new Set(all.map(p => p.id)).size, response.pagination.total);
+    });
+    await t.test('rejects duplicates outside current page, ignoring email case', async () => {
+        const duplicate = await client.post({ ...person('seed0'), email: person('seed0').email.toUpperCase() });
+        assert.equal(duplicate.status, 409);
+        assert.ok((await duplicate.json()).error.fields.email);
+    });
+    await t.test('concurrent email inserts return one 201 and one 409', async () => {
+        const other = await session();
+        const data = person('race');
+        const results = await Promise.all([client.post(data), other.post({ ...data, email: data.email.toUpperCase() })]);
+        assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
+    });
+    await t.test('concurrent phone inserts return one 201 and one 409', async () => {
+        const other = await session();
+        const phone = '09' + String(Date.now()).slice(-7);
+        const results = await Promise.all([client.post(person('phoneone', phone)), other.post(person('phonetwo', phone))]);
+        assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
+    });
+    await t.test('SQL punctuation is stored as data, HTML is rejected', async () => {
+        const apostrophe = person('apostrophe');
+        apostrophe.email = "o'hara+" + unique + '@example.com';
+        assert.equal((await client.post(apostrophe)).status, 201);
+        assert.equal((await client.post({ ...person('xss'), name: '<img src=x onerror=alert(1)>' })).status, 422);
+        const listing = await (await fetch(base + '/api/people.php')).json();
+        assert.ok(listing.data.some(p => p.email === apostrophe.email));
+    });
+    await t.test('server rejects oversized request', async () => {
+        assert.equal((await client.post({ ...person('large'), name: 'a'.repeat(9000) })).status, 413);
+    });
+    await t.test('private files cannot be fetched', async () => {
+        for (const resource of ['/.env', '/.git/config', '/database/schema.sql', '/src/Config.php', '/bin/migrate.php']) {
+            const response = await fetch(base + resource);
+            assert.ok([403, 404].includes(response.status), resource);
+        }
+    });
+});
