@@ -1,0 +1,30 @@
+# Credenciales y configuración local
+.env
+.env.*
+!.env.example
+auth.json
+*.pem
+*.key
+
+# Dependencias instaladas; mantener los lockfiles versionados
+/vendor/
+/node_modules/
+
+# Resultados de pruebas, logs y archivos temporales
+/coverage/
+/test-results/
+/playwright-report/
+/.phpunit.cache/
+.phpunit.result.cache
+*.log
+*.tmp
+
+# Datos locales y dumps; database/schema.sql debe poder versionarse
+/storage/
+/mysql-data/
+*.sql.gz
+*.dump
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
