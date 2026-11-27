@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test:validation": "node --test tests/js/*.test.cjs",
+    "test:api": "node --test --test-reporter=spec tests/api/*.test.cjs",
     "test:e2e": "playwright test",
     "vendor:verify": "node bin/vendor-assets.mjs --verify"
   },

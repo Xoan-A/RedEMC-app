@@ -12,7 +12,7 @@ services:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
       - ./docker/20-permissions.sql:/docker-entrypoint-initdb.d/20-permissions.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -e 'SELECT 1' >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql --protocol=TCP -h127.0.0.1 -uroot -e 'SELECT 1' >/dev/null 2>&1"]
       interval: 3s
       timeout: 3s
       retries: 40
@@ -32,6 +32,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck: &app-healthcheck
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:' . getenv('PORT') . '/api/health.php') === false ? 1 : 0);"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   app-test:
     profiles: [test]
     image: redemc-app:local
@@ -45,6 +50,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck: *app-healthcheck
   tests:
     profiles: [test]
     image: redemc-app:local
