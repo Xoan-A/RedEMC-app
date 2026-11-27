@@ -1,0 +1,13 @@
+{
+  "name": "redemc-verification",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:validation": "node --test tests/js/*.test.cjs",
+    "test:e2e": "playwright test",
+    "vendor:verify": "node bin/vendor-assets.mjs --verify"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

@@ -1,0 +1,197 @@
+(function ($) {
+    'use strict';
+    var rules = null;
+    var loading = false;
+    var saving = false;
+    var requestNumber = 0;
+    var activeRequest = null;
+    var page = 1;
+    var pages = 0;
+    var total = 0;
+    var people = [];
+    var pinned = null;
+    var token = $('meta[name="csrf-token"]').attr('content');
+    var dateFormatter = new Intl.DateTimeFormat('es-UY', {
+        day: '2-digit', month: 'short', timeZone: 'America/Montevideo'
+    });
+
+    function status(message, kind) {
+        $('#form-status').text(message).removeClass('is-error is-warning')
+            .addClass(kind ? 'is-' + kind : '');
+    }
+
+    function controls() {
+        $('#save-button').prop('disabled', saving || rules === null);
+        $('#save-spinner').prop('hidden', !saving);
+        $('#save-label').text(saving ? 'Guardando…' : 'Agregar persona');
+        $('#person-form').attr('aria-busy', String(saving));
+        $('#person-form input').prop('disabled', saving);
+        $('#previous-page').prop('disabled', loading || page <= 1);
+        $('#next-page').prop('disabled', loading || page >= pages);
+    }
+
+    function render() {
+        var list = $('#people-list').empty();
+        people.slice(0, 8).forEach(function (person) {
+            var initials = person.name.split(/ +/).filter(Boolean).slice(0, 2)
+                .map(function (part) { return Array.from(part)[0]; }).join('').toLocaleUpperCase('es');
+            var card = $('<div>').addClass('person-card').attr('role', 'listitem').attr('data-id', person.id);
+            if (pinned && person.id === pinned.id) card.addClass('is-new');
+            $('<span>').addClass('person-avatar').attr('aria-hidden', 'true').text(initials).appendTo(card);
+            var details = $('<div>').addClass('person-details').appendTo(card);
+            $('<div>').addClass('person-name').text(person.name).appendTo(details);
+            $('<p>').addClass('person-email').text(person.email).appendTo(details);
+            $('<p>').addClass('person-phone').text(person.phone || 'Sin teléfono').appendTo(details);
+            $('<time>').addClass('person-date').attr('datetime', person.created_at)
+                .attr('title', 'Fecha de registro, hora de Uruguay').text(dateFormatter.format(new Date(person.created_at))).appendTo(card);
+            list.append(card);
+        });
+        $('#empty-state').prop('hidden', people.length !== 0 || loading);
+        $('#total-count').text(total).attr('aria-label', total + (total === 1 ? ' persona registrada' : ' personas registradas'));
+        $('#pagination').prop('hidden', total === 0);
+        $('#page-current').text(page + ' / ' + Math.max(1, pages));
+        var first = total === 0 ? 0 : (page - 1) * 8 + 1;
+        var last = total === 0 ? 0 : first + people.length - 1;
+        $('#page-summary').text(first + '–' + last + ' de ' + total);
+        controls();
+    }
+
+    function listPage(target, keepPinned) {
+        requestNumber += 1;
+        var current = requestNumber;
+        if (activeRequest) activeRequest.abort();
+        if (!keepPinned) pinned = null;
+        loading = true;
+        $('#people-list').attr('aria-busy', 'true');
+        $('#empty-state, #retry-area').prop('hidden', true);
+        $('#list-message').removeClass('is-error').text('Cargando personas…');
+        controls();
+        activeRequest = $.ajax({
+            url: '/api/people.php', data: { page: target }, dataType: 'json', timeout: 15000
+        }).done(function (response) {
+            if (current !== requestNumber) return;
+            people = response.data;
+            page = response.pagination.page;
+            pages = response.pagination.total_pages;
+            total = response.pagination.total;
+            if (keepPinned && pinned) {
+                people = [pinned].concat(people.filter(function (person) { return person.id !== pinned.id; })).slice(0, 8);
+            }
+            $('#list-message').text('');
+        }).fail(function (xhr, reason) {
+            if (current !== requestNumber || reason === 'abort') return;
+            $('#list-message').addClass('is-error').text('No se pudo cargar el listado. Intentá nuevamente.');
+            $('#retry-area').prop('hidden', false);
+            // Keep the last confirmed data; a failed request is never an empty list.
+        }).always(function () {
+            if (current !== requestNumber) return;
+            loading = false;
+            activeRequest = null;
+            $('#people-list').attr('aria-busy', 'false');
+            render();
+            if ($('#retry-area').prop('hidden') === false) $('#empty-state').prop('hidden', true);
+        });
+    }
+
+    function clearErrors() {
+        ['name', 'email', 'phone'].forEach(function (field) {
+            $('#' + field).removeClass('is-invalid').removeAttr('aria-invalid');
+            $('#' + field + '-error').text('');
+        });
+    }
+
+    function fieldErrors(fields) {
+        var first = null;
+        ['name', 'email', 'phone'].forEach(function (field) {
+            if (!fields[field]) return;
+            $('#' + field).addClass('is-invalid').attr('aria-invalid', 'true');
+            $('#' + field + '-error').text(fields[field]);
+            if (first === null) first = field;
+        });
+        if (first) $('#' + first).trigger('focus');
+    }
+
+    function renewToken() {
+        return $.ajax({ url: '/api/csrf.php', dataType: 'json', timeout: 10000 })
+            .done(function (response) { token = response.token; });
+    }
+
+    function loadRules() {
+        $.ajax({ url: '/assets/validation-rules.json', dataType: 'json', timeout: 10000 })
+            .done(function (response) {
+                rules = response;
+                status('');
+                controls();
+            }).fail(function () {
+                status('No se pudo preparar el formulario. Usá el botón de reintentar para volver a cargarlo.', 'error');
+                $('#retry-area').prop('hidden', false);
+            });
+    }
+
+    $('#person-form').on('submit', function (event) {
+        event.preventDefault();
+        if (saving || rules === null) return;
+        clearErrors();
+        status('');
+        var result = window.PersonValidation.validate({
+            name: $('#name').val(), email: $('#email').val(), phone: $('#phone').val()
+        }, rules);
+        if (Object.keys(result.fields).length > 0) {
+            fieldErrors(result.fields);
+            status('Revisá los campos indicados para agregar la persona.', 'error');
+            return;
+        }
+        saving = true;
+        controls();
+        $.ajax({
+            url: '/api/people.php',
+            method: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            dataType: 'json',
+            headers: { 'X-CSRF-Token': token },
+            data: JSON.stringify(result.data),
+            timeout: 15000
+        }).done(function (response) {
+            var previousPage = page;
+            pinned = response.data;
+            page = 1;
+            total += 1;
+            pages = Math.ceil(total / 8);
+            people = [pinned].concat(previousPage === 1 ? people.filter(function (person) { return person.id !== pinned.id; }) : []).slice(0, 8);
+            render();
+            $('#person-form')[0].reset();
+            status('Persona agregada. Ya podés encontrarla al principio del listado.');
+            listPage(1, true);
+            $('#name').trigger('focus');
+        }).fail(function (xhr, reason) {
+            var error = xhr.responseJSON && xhr.responseJSON.error;
+            if (xhr.status === 409 || xhr.status === 422) {
+                fieldErrors(error ? error.fields : {});
+                status(error ? error.message : 'Revisá los campos indicados.', 'error');
+            } else if (xhr.status === 403) {
+                status('Estamos actualizando la sesión. Tus datos se conservaron.', 'warning');
+                renewToken().done(function () {
+                    status('Sesión actualizada. Podés volver a agregar la persona; tus datos se conservaron.', 'warning');
+                }).fail(function () {
+                    status('No pudimos actualizar la sesión. Tus datos se conservaron. Intentá nuevamente.', 'error');
+                });
+            } else if (reason === 'timeout' || xhr.status === 0 || xhr.status >= 500 || !error) {
+                status('No pudimos confirmar el guardado. Tus datos se conservaron. Revisá el listado antes de volver a enviar.', 'warning');
+                listPage(1, false);
+            } else {
+                status(error.message || 'No pudimos completar la solicitud. Tus datos se conservaron.', 'error');
+            }
+        }).always(function () {
+            saving = false;
+            controls();
+        });
+    });
+    $('#previous-page').on('click', function () { if (!loading && page > 1) listPage(page - 1, false); });
+    $('#next-page').on('click', function () { if (!loading && page < pages) listPage(page + 1, false); });
+    $('#retry-button').on('click', function () {
+        if (rules === null) loadRules();
+        listPage(page, true);
+    });
+    loadRules();
+    listPage(1, false);
+}(window.jQuery));
