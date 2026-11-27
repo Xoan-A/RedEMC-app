@@ -1,0 +1,16 @@
+{
+  "name": "redemc/development-test",
+  "description": "Formulario y listado de personas con PHP y MySQL",
+  "type": "project",
+  "require": {
+    "php": "~8.4.0",
+    "ext-intl": "*",
+    "ext-mbstring": "*",
+    "ext-pdo": "*",
+    "ext-pdo_mysql": "*"
+  },
+  "autoload": { "psr-4": { "RedEMC\\": "src/" } },
+  "scripts": { "test": "php tests/run.php", "lint": "php bin/lint.php" },
+  "config": { "sort-packages": true },
+  "license": "proprietary"
+}
