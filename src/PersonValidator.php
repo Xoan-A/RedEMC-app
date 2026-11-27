@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RedEMC;
+
+use InvalidArgumentException;
+use Normalizer;
+
+final class PersonValidator
+{
+    private array $rules;
+
+    public function __construct()
+    {
+        $this->rules = json_decode(
+            file_get_contents(dirname(__DIR__) . '/public/assets/validation-rules.json'),
+            true,
+            32,
+            JSON_THROW_ON_ERROR,
+        );
+    }
+
+    public function validate(array $input): PersonData
+    {
+        foreach (['name', 'email', 'phone'] as $field) {
+            if (array_key_exists($field, $input) && !is_string($input[$field])) {
+                throw new InvalidArgumentException('Los campos deben contener texto.');
+            }
+        }
+        $name = $input['name'] ?? '';
+        $email = $input['email'] ?? '';
+        $phone = $input['phone'] ?? '';
+        if (!mb_check_encoding($name, 'UTF-8')) {
+            throw new InvalidArgumentException('La codificación del nombre no es válida.');
+        }
+        $name = Normalizer::normalize(trim($name, ' '), Normalizer::FORM_C);
+        $errors = [];
+        if ($name === '') {
+            $errors['name'] = $this->rules['name']['required'];
+        } elseif (mb_strlen($name, 'UTF-8') > $this->rules['name']['maxLength']) {
+            $errors['name'] = $this->rules['name']['tooLong'];
+        } elseif (!$this->matches('name', $name)) {
+            $errors['name'] = $this->rules['name']['invalid'];
+        }
+        if ($email === '') {
+            $errors['email'] = $this->rules['email']['required'];
+        } elseif (preg_match('/[^\x00-\x7F]/', $email)) {
+            $errors['email'] = $this->rules['email']['unsupported'];
+        } elseif (strlen($email) > $this->rules['email']['maxLength']
+            || strlen(explode('@', $email, 2)[0]) > $this->rules['email']['localMaxLength']
+            || !$this->matches('email', $email)) {
+            $errors['email'] = $this->rules['email']['invalid'];
+        }
+        if ($phone !== '' && !$this->matches('phone', $phone)) {
+            $errors['phone'] = $this->rules['phone']['invalid'];
+        }
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+        return new PersonData($name, $email, $phone === '' ? null : $phone);
+    }
+
+    private function matches(string $field, string $value): bool
+    {
+        $pattern = str_replace('~', '\~', $this->rules[$field]['pattern']);
+        return preg_match('~\A(?:' . $pattern . ')\z~u', $value) === 1;
+    }
+}

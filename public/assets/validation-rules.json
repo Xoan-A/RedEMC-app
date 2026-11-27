@@ -1,0 +1,21 @@
+{
+  "name": {
+    "pattern": "\\p{L}[\\p{L}\\p{M}]*(?: +\\p{L}[\\p{L}\\p{M}]*)*",
+    "maxLength": 120,
+    "required": "Ingresá tu nombre.",
+    "invalid": "El nombre solo puede contener letras y espacios.",
+    "tooLong": "El nombre puede tener hasta 120 caracteres."
+  },
+  "email": {
+    "pattern": "[A-Za-z0-9!#$%&'*+/=?^_\\x60{|}~-]+(?:\\.[A-Za-z0-9!#$%&'*+/=?^_\\x60{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}",
+    "maxLength": 254,
+    "localMaxLength": 64,
+    "required": "Ingresá un email.",
+    "invalid": "Ingresá un email válido, sin espacios.",
+    "unsupported": "Este formulario no admite direcciones de email con caracteres internacionales."
+  },
+  "phone": {
+    "pattern": "09[0-9]{7}",
+    "invalid": "El teléfono debe tener 9 dígitos y comenzar con 09, sin espacios ni +598."
+  }
+}

@@ -1,0 +1,526 @@
+[
+  {
+    "label": "nombre compuesto",
+    "input": {
+      "name": "María José Núñez",
+      "email": "ana@example.com",
+      "phone": "097680102"
+    },
+    "errors": []
+  },
+  {
+    "label": "normalización NFC",
+    "input": {
+      "name": "José",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [],
+    "name": "José"
+  },
+  {
+    "label": "espacios interiores",
+    "input": {
+      "name": "  Ana  María  ",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [],
+    "name": "Ana  María"
+  },
+  {
+    "label": "nombre vacío",
+    "input": {
+      "name": "",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre espacios",
+    "input": {
+      "name": "   ",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre guion",
+    "input": {
+      "name": "Ana-Pérez",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre apóstrofe",
+    "input": {
+      "name": "O'Hara",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre número",
+    "input": {
+      "name": "Ana3",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre newline",
+    "input": {
+      "name": "Ana\n",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre tab",
+    "input": {
+      "name": "Ana\tMaría",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre NBSP",
+    "input": {
+      "name": "Ana María",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre XSS",
+    "input": {
+      "name": "<script>alert(1)</script>",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre largo",
+    "input": {
+      "name": "ÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁ",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "name"
+    ]
+  },
+  {
+    "label": "nombre límite",
+    "input": {
+      "name": "ÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁÁ",
+      "email": "ana@example.com",
+      "phone": ""
+    },
+    "errors": []
+  },
+  {
+    "label": "email válido ana.perez+prueba@sub.example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana.perez+prueba@sub.example.com",
+      "phone": ""
+    },
+    "errors": []
+  },
+  {
+    "label": "email válido o'hara@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "o'hara@example.com",
+      "phone": ""
+    },
+    "errors": []
+  },
+  {
+    "label": "email válido !#$%&'*+-/=?^_`{|}~@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "!#$%&'*+-/=?^_`{|}~@example.com",
+      "phone": ""
+    },
+    "errors": []
+  },
+  {
+    "label": "email válido AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA@example.com",
+      "phone": ""
+    },
+    "errors": []
+  },
+  {
+    "label": "email inválido ",
+    "input": {
+      "name": "María Núñez",
+      "email": "",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido ana.example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana.example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido a@@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "a@@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido a..b@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "a..b@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido .ana@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": ".ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido ana.@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana.@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido  ana@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": " ana@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido ana@example.com ",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com ",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido ana@example.com\n",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com\n",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido josé@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "josé@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido ana@mañana.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@mañana.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido ana@localhost",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@localhost",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido ana@-example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@-example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido ana@example-.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example-.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido ana@ex_ample.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@ex_ample.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "email inválido a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.com",
+    "input": {
+      "name": "María Núñez",
+      "email": "a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ]
+  },
+  {
+    "label": "teléfono inválido  ",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": " "
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido  097680102",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": " 097680102"
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido 097680102 ",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": "097680102 "
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido +59897680102",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": "+59897680102"
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido 097-680-102",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": "097-680-102"
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido 097 680 102",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": "097 680 102"
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido 087680102",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": "087680102"
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido 09768010",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": "09768010"
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido 0976801020",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": "0976801020"
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido 097680102\n",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": "097680102\n"
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono inválido 09１２３４５６７",
+    "input": {
+      "name": "María Núñez",
+      "email": "ana@example.com",
+      "phone": "09１２３４５６７"
+    },
+    "errors": [
+      "phone"
+    ]
+  },
+  {
+    "label": "teléfono omitido",
+    "input": {
+      "name": "Ana",
+      "email": "ana@example.com"
+    },
+    "errors": []
+  },
+  {
+    "label": "errores simultáneos",
+    "input": {
+      "name": " ",
+      "email": "invalid",
+      "phone": "123"
+    },
+    "errors": [
+      "name",
+      "email",
+      "phone"
+    ]
+  }
+]
