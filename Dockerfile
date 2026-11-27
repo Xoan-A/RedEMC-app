@@ -1,9 +1,9 @@
-FROM php:8.4-apache-bookworm
+FROM php:8.4-apache-bookworm@sha256:4920870fe522bc33b79781364545992d5a2c7f2a80ae06ff3ac657c486f2b8fb
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libicu-dev libonig-dev \
     && docker-php-ext-install -j"$(nproc)" intl mbstring pdo_mysql \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 /usr/bin/composer /usr/local/bin/composer
 WORKDIR /var/www/app
 COPY . .
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
