@@ -31,15 +31,19 @@
     }
 
     function render() {
+        var focusedId = $(document.activeElement).closest('#people-list .person-card').attr('data-id');
         var list = $('#people-list').empty();
         people.slice(0, 8).forEach(function (person) {
             var initials = person.name.split(/ +/).filter(Boolean).slice(0, 2)
                 .map(function (part) { return Array.from(part)[0]; }).join('').toLocaleUpperCase('es');
             var card = $('<div>').addClass('person-card').attr('role', 'listitem').attr('data-id', person.id);
-            if (pinned && person.id === pinned.id) card.addClass('is-new');
+            var nameId = 'person-name-' + person.id;
+            if (pinned && person.id === pinned.id) {
+                card.addClass('is-new').attr('tabindex', '-1').attr('aria-labelledby', nameId);
+            }
             $('<span>').addClass('person-avatar').attr('aria-hidden', 'true').text(initials).appendTo(card);
             var details = $('<div>').addClass('person-details').appendTo(card);
-            $('<div>').addClass('person-name').text(person.name).appendTo(details);
+            $('<div>').addClass('person-name').attr('id', nameId).text(person.name).appendTo(details);
             $('<p>').addClass('person-email').text(person.email).appendTo(details);
             $('<p>').addClass('person-phone').text(person.phone || 'Sin teléfono').appendTo(details);
             $('<time>').addClass('person-date').attr('datetime', person.created_at)
@@ -54,6 +58,16 @@
         var last = total === 0 ? 0 : first + people.length - 1;
         $('#page-summary').text(first + '–' + last + ' de ' + total);
         controls();
+        // Replacing a focused card must not lose focus or scroll again.
+        // If the user moved elsewhere while the GET was pending, leave focus there.
+        if (focusedId) focusPerson(focusedId, true);
+    }
+
+    function focusPerson(id, preventScroll) {
+        var card = $('#people-list .person-card').filter(function () {
+            return $(this).attr('data-id') === id;
+        })[0];
+        if (card) card.focus({ preventScroll: preventScroll });
     }
 
     function listPage(target, keepPinned) {
@@ -108,7 +122,7 @@
             $('#' + field + '-error').text(fields[field]);
             if (first === null) first = field;
         });
-        if (first) $('#' + first).trigger('focus');
+        return first;
     }
 
     function renewToken() {
@@ -137,10 +151,12 @@
             name: $('#name').val(), email: $('#email').val(), phone: $('#phone').val()
         }, rules);
         if (Object.keys(result.fields).length > 0) {
-            fieldErrors(result.fields);
+            var invalidField = fieldErrors(result.fields);
+            if (invalidField) document.getElementById(invalidField).focus();
             status('Revisá los campos indicados para agregar la persona.', 'error');
             return;
         }
+        var focusAfterSave = null;
         saving = true;
         controls();
         $.ajax({
@@ -161,12 +177,12 @@
             render();
             $('#person-form')[0].reset();
             status('Persona agregada. Ya podés encontrarla al principio del listado.');
+            focusAfterSave = { personId: pinned.id };
             listPage(1, true);
-            $('#name').trigger('focus');
         }).fail(function (xhr, reason) {
             var error = xhr.responseJSON && xhr.responseJSON.error;
             if (xhr.status === 409 || xhr.status === 422) {
-                fieldErrors(error ? error.fields : {});
+                focusAfterSave = { field: fieldErrors(error ? error.fields : {}) };
                 status(error ? error.message : 'Revisá los campos indicados.', 'error');
             } else if (xhr.status === 403) {
                 status('Estamos actualizando la sesión. Tus datos se conservaron.', 'warning');
@@ -184,6 +200,11 @@
         }).always(function () {
             saving = false;
             controls();
+            if (focusAfterSave && focusAfterSave.personId) {
+                focusPerson(focusAfterSave.personId, false);
+            } else if (focusAfterSave && focusAfterSave.field) {
+                document.getElementById(focusAfterSave.field).focus();
+            }
         });
     });
     $('#previous-page').on('click', function () { if (!loading && page > 1) listPage(page - 1, false); });

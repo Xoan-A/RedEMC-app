@@ -13,9 +13,9 @@ Referencia: consigna recibida y planificación externa. Esta matriz permite revi
 | O-05 | Implementado y probado. | UNIQUE case-insensitive y errores de email; concurrencia/sesiones distintas. |
 | O-06 | Implementado y probado. | Regex de 9 dígitos ASCII con 09 y sin saneamiento que acepte formatos prohibidos. |
 | O-07 | Implementado y probado. | UNIQUE de teléfono informado; NULL para ausencia. |
-| O-08 | Implementado y probado. | Errores por campo, foco, inputs conservados en validación/duplicado/red. |
+| O-08 | Implementado y probado. | Errores por campo; inputs habilitados antes de enfocar el primer inválido; valores conservados. |
 | O-09 | Implementado y probado localmente. | POST JSON por Ajax, INSERT PDO y fecha de DB. |
-| O-10 | Implementado y probado. | Alta confirmada primera desde cualquier página; protección ante GET tardío. |
+| O-10 | Implementado y probado. | Alta confirmada primera desde cualquier página y enfocada; protección ante GET tardío. |
 | O-11 | Implementado y probado. | Listado SQL real y persistencia tras recarga/reinicio. |
 | O-12 | Implementado y probado. | Paginación SQL/Ajax de hasta 8, pruebas 17 filas y navegación sin recarga. |
 | O-13 | Implementado y probado. | DIVs para layout/listado; sin tablas; formulario semántico. |
@@ -52,7 +52,7 @@ Referencia: consigna recibida y planificación externa. Esta matriz permite revi
 | ID | Resultado |
 | --- | --- |
 | V-01 | Diseño propio de inputs, tipografía, espacios, estados y responsive; capturas inspeccionadas. |
-| V-02 | Labels, aria-describedby/invalid/live, foco/teclado y movimiento reducido; pruebas focalizadas. |
+| V-02 | Labels, aria-describedby/invalid/live, foco/teclado y movimiento reducido. El foco del alta se conserva al actualizar, sin robarlo si la persona vuelve al formulario; probado también en móvil. |
 | V-03 | Vacío/carga/guardado/error y reintento de GET, probado. |
 | V-04 | Mensaje de éxito y destaque breve de tarjeta, respetando movimiento reducido. |
 | V-05 | Workflow de CI preparado con los comandos verificados localmente; ejecución en GitHub diferida. |

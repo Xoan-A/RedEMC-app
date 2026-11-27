@@ -52,4 +52,6 @@ Maquetado con DIVs y elementos semánticos de formulario, sin tablas. Labels vis
 
 El alta confirmada aparece arriba aun desde otra página; se invalidan respuestas anteriores y se vuelve a página 1. Una falla de listado posterior no oculta el alta confirmada ni propone guardarla otra vez. Se mantienen como máximo 8 tarjetas.
 
+Después de un alta se enfoca la nueva primera tarjeta, identificada por el nombre y con tabindex=-1 para no agregar pasos a la navegación con Tab. Al reemplazar el listado se restaura ese foco sin volver a desplazar la página, únicamente si seguía allí: si la persona volvió al formulario, no se le roba el foco. Ante errores por campo se habilitan primero los inputs y después se enfoca el primer campo inválido, conservando los valores.
+
 Estados de carga, vacío, error y guardado son distintos. La nueva tarjeta se destaca brevemente, con prefers-reduced-motion respetado. Los tests incluyen 320–1280 px, texto al 200%, email largo y teclado.
