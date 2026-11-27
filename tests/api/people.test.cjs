@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const base = process.env.TEST_URL || 'http://localhost:8081';
-if (!base.includes('localhost') && !base.includes('127.0.0.1')) {
+if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) {
     throw new Error('These write tests must target the isolated local test application.');
 }
 async function session() {

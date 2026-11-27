@@ -155,9 +155,10 @@ test('envíos repetidos durante una solicitud generan un solo POST', async ({ pa
 test('responsive, teclado, sin tablas ni dependencias externas', async ({ page }, testInfo) => {
     const errors = [];
     const external = [];
+    const expectedOrigin = new URL(testInfo.project.use.baseURL).origin;
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => {
-        if (!request.url().startsWith('http://localhost:8081/') && !request.url().startsWith('data:')) external.push(request.url());
+        if (!request.url().startsWith(expectedOrigin + '/') && !request.url().startsWith('data:')) external.push(request.url());
     });
     await open(page);
     await seed(page, 1);
