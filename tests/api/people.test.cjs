@@ -108,7 +108,47 @@ test('HTTP contract, pagination, concurrency and security', async (t) => {
         assert.ok(listing.data.some(p => p.email === apostrophe.email));
     });
     await t.test('server rejects oversized request', async () => {
-        assert.equal((await client.post({ ...person('large'), name: 'a'.repeat(9000) })).status, 413);
+        // Include a request above PHP's separate post_max_size, not only Apache's limit.
+        for (const size of [8193, 9000, 17000]) {
+            const response = await client.post({ ...person('large'), name: 'a'.repeat(size) });
+            assert.equal(response.status, 413);
+            assert.match(response.headers.get('content-type'), /^application\/json\b/);
+            assert.equal(response.headers.get('cache-control'), 'no-store');
+            assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+            assert.deepEqual(await response.json(), {
+                error: {
+                    code: 'payload_too_large',
+                    message: 'La solicitud supera el tamaño permitido.',
+                    fields: {}
+                }
+            });
+        }
+    });
+    await t.test('Apache returns one JSON error for oversized chunked bodies', async () => {
+        const response = await new Promise((resolve, reject) => {
+            const transport = require(new URL(base).protocol === 'https:' ? 'node:https' : 'node:http');
+            const request = transport.request(base + '/api/people.php', {
+                method: 'POST',
+                headers: {
+                    Cookie: client.cookies,
+                    'X-CSRF-Token': client.token,
+                    'Content-Type': 'application/json',
+                    'Transfer-Encoding': 'chunked'
+                }
+            }, incoming => {
+                let body = '';
+                incoming.setEncoding('utf8');
+                incoming.on('data', chunk => { body += chunk; });
+                incoming.on('end', () => resolve({ status: incoming.statusCode, headers: incoming.headers, body }));
+                incoming.on('error', reject);
+            });
+            request.on('error', reject);
+            request.write('{"name":"' + 'a'.repeat(4500));
+            request.end('a'.repeat(4500) + '","email":"large@example.com"}');
+        });
+        assert.equal(response.status, 413);
+        assert.match(response.headers['content-type'], /^application\/json\b/);
+        assert.equal(JSON.parse(response.body).error.code, 'payload_too_large');
     });
     await t.test('private files cannot be fetched', async () => {
         for (const resource of ['/.env', '/.git/config', '/database/schema.sql', '/src/Config.php', '/bin/migrate.php']) {

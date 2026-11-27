@@ -191,6 +191,8 @@
                 }).fail(function () {
                     status('No pudimos actualizar la sesión. Tus datos se conservaron. Intentá nuevamente.', 'error');
                 });
+            } else if (xhr.status === 413) {
+                status(error ? error.message : 'La solicitud supera el tamaño permitido.', 'error');
             } else if (reason === 'timeout' || xhr.status === 0 || xhr.status >= 500 || !error) {
                 status('No pudimos confirmar el guardado. Tus datos se conservaron. Revisá el listado antes de volver a enviar.', 'warning');
                 listPage(1, false);

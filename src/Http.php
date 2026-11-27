@@ -10,6 +10,11 @@ final class Http
 {
     public static function securityHeaders(): void
     {
+        // mod_php can continue after Apache has already emitted its 413 document.
+        // Stop before modifying headers or appending another response.
+        if (headers_sent() && http_response_code() === 413) {
+            exit;
+        }
         header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; "
             . "img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; "
             . "form-action 'self'; frame-ancestors 'none'");
@@ -39,6 +44,11 @@ final class Http
             self::error(415, 'unsupported_media_type', 'La solicitud debe enviarse como JSON.');
         }
         $body = file_get_contents('php://input', false, null, 0, 8193);
+        // Apache's body filter may run ErrorDocument while the stream is read.
+        // Its JSON has already been emitted; never append a second response.
+        if (headers_sent()) {
+            exit;
+        }
         if (strlen($body) > 8192 || (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) {
             self::error(413, 'payload_too_large', 'La solicitud supera el tamaño permitido.');
         }

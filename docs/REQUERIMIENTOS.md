@@ -40,12 +40,12 @@ Referencia: consigna recibida y planificación externa. Esta matriz permite revi
 | B-04 | PDO nativo, parámetros y usuario SELECT/INSERT, con permisos rechazados comprobados. |
 | B-05 | Renderizado como texto y escape PHP, pruebas de entrada maliciosa y salida segura. |
 | B-06 | Entorno externo, .gitignore/.dockerignore y public/ como raíz; archivos privados inaccesibles. |
-| B-07 | JSON/estados/captura de errores y logs sin PII; 413 del servidor puede ser HTML y la UI lo tolera. |
+| B-07 | JSON/estados/captura de errores y logs sin PII; 413 de Apache uniforme en JSON, incluso con transferencia chunked; la UI conserva tolerancia a HTML externo. |
 | B-08 | Orden/índice y máximo 8 en SQL, comprobado. |
 | B-09 | Bloqueo de envío, conservación y sin reintento automático de POST, probado. |
 | B-10 | CSRF de sesión, mismo origen y GET sin efectos, probado por HTTP/UI. |
 | B-11 | Límites, no-store y cookies/cabeceras configurados. HTTPS/Secure queda preparado según APP_URL; validación en dominio HTTPS pendiente. |
-| B-12 | 86 aserciones PHP/MySQL, 49 casos JS, 12 pruebas HTTP reportadas y 33 escenarios de navegador. |
+| B-12 | 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP reportadas y 57 escenarios de navegador. |
 
 ## Extras de valor
 

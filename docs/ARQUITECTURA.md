@@ -42,7 +42,9 @@ Los datos se renderizan como texto, sin insertar HTML recibido. Se agregan CSP s
 
 POST requiere token CSRF ligado a sesión y comprueba Origin cuando se envía. Las cookies son HttpOnly/SameSite=Lax y Secure si APP_URL es HTTPS. La URL se configura explícitamente: no se confía en cabeceras reenviadas arbitrarias. La sesión libera su bloqueo antes de operar con DB.
 
-Se limitan cuerpo a 8 KiB, tipos y longitudes. Los secretos quedan en entorno y fuera del contexto de build/Git. El servidor también limita cuerpos excesivos; el rechazo 413 generado por Apache puede ser HTML y la UI tolera una respuesta no JSON conservando los datos.
+Se limitan cuerpo a 8 KiB, tipos y longitudes. Los secretos quedan en entorno y fuera del contexto de build/Git. Apache devuelve para la API un único JSON 413 estático con código payload_too_large y cabeceras no-store/nosniff. La lectura acotada de PHP conserva el mismo límite. Se evita que mod_php continúe y concatene otra respuesta después del documento de Apache.
+
+La UI muestra el rechazo 413 sin reintentar el POST ni tratarlo como guardado incierto; conserva todos los valores. También tolera un 413 HTML de un proxy externo, que no está bajo control de la app. Uniformar este contrato mejora la mantenibilidad e integración con clientes; no añade capacidad de carga. El uso del documento estático evita ejecutar PHP de forma anidada desde un filtro del cuerpo, un comportamiento problemático [registrado por PHP](https://bugs.php.net/bug.php?id=69322).
 
 La demo tiene una réplica. No incluye autenticación, rate limit global ni idempotencia persistida: son ampliaciones distintas, no garantías que CSRF o deshabilitar un botón puedan reemplazar. Un timeout posterior a un INSERT deja un resultado incierto; se conserva el formulario y se ofrece comprobar el listado.
 

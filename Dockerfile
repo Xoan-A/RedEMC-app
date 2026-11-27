@@ -6,7 +6,8 @@ RUN apt-get update \
 COPY --from=composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 /usr/bin/composer /usr/local/bin/composer
 WORKDIR /var/www/app
 COPY . .
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
+RUN a2enmod headers \
+    && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
     && chmod +x /var/www/app/docker/start.sh
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini

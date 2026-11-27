@@ -19,8 +19,8 @@ Se verificó tanto el entorno inicial como un segundo proyecto Compose redemc-cl
 | Sintaxis PHP | Sin errores en todos los archivos PHP propios. | docker compose --profile test run --rm tests bin/lint.php |
 | PHP/MySQL | **86 aserciones, 0 fallas.** | docker compose --profile test run --rm tests |
 | Validación JavaScript | **49 casos, 0 fallas.** | npm run test:validation |
-| Contrato HTTP y concurrencia | **12 pruebas reportadas, 0 fallas**: un grupo y 11 subcasos. | npm run test:api |
-| Navegador | **33 casos, 0 fallas**: 11 escenarios por cada motor. | npm run test:e2e |
+| Contrato HTTP y concurrencia | **13 pruebas reportadas, 0 fallas**: un grupo y 12 subcasos. | npm run test:api |
+| Navegador | **57 casos, 0 fallas**: 19 escenarios por cada motor. | npm run test:e2e |
 | Assets/licencias | 4 archivos verificados por SHA-384. | npm run vendor:verify |
 | Dependencias Node | npm audit informó 0 vulnerabilidades conocidas en esta ejecución. | npm audit |
 | Persistencia | Registro recuperado tras reiniciar app-test y consultar con sesión nueva. | tests/api/persistence.cjs create/check |
@@ -42,6 +42,10 @@ El chequeo de npm no cubre por sí solo PHP, imágenes Docker ni las bibliotecas
 - Usuario runtime autorizado para SELECT/INSERT y rechazado para UPDATE/DELETE/CREATE/DROP.
 - Alta Ajax sin navegación, inserción arriba desde página 2, conservación de valores y prevención de doble envío.
 - Falla de red, CSRF renovado sin reenvío automático, falla del GET después de 201 y respuestas antiguas que no pisan el alta.
+- Foco en el nuevo primer registro tras 201; conservación al reemplazar el listado, sin robar el foco si el usuario vuelve al formulario; comprobado también en viewport móvil.
+- Foco del error real 409 y del 422 simulado después de habilitar los inputs, sin perder valores.
+- 413 real de Apache: un único JSON, cabeceras y mensaje, con Content-Length y transferencia chunked. Se incluyen cuerpos de 8–17 KiB, por encima de los límites de Apache y PHP.
+- 413 JSON y HTML simulado de infraestructura externa: rechazo claro, valores conservados y ningún reintento de POST ni GET adicional.
 - Estados de error/vacío diferenciados y reintento del listado.
 - Ausencia de tablas, uso de teclado, asociación de errores, máximo 8 tarjetas y ausencia de requests a assets externos.
 - Anchos 320/375/768/1280, texto al 200%, email largo y preferencia de movimiento reducido.
@@ -49,7 +53,11 @@ El chequeo de npm no cubre por sí solo PHP, imágenes Docker ni las bibliotecas
 
 ## Hallazgos corregidos
 
-El primer lote de 24 casos de navegador pasó. Los casos adicionales detectaron desborde con 320 px/texto al 200%; se corrigió el wrapping de cabecera, títulos y controles. Además una ejecución se inició mientras se recreaban contenedores, provocando fallas de entorno; la verificación final se hizo secuencialmente sobre servicios saludables. El lote completo final de 33 casos pasó.
+El primer lote de 24 casos de navegador pasó. Los casos adicionales detectaron desborde con 320 px/texto al 200%; se corrigió el wrapping de cabecera, títulos y controles. Además una ejecución se inició mientras se recreaban contenedores, provocando fallas de entorno; la verificación final se hizo secuencialmente sobre servicios saludables.
+
+La revisión posterior detectó que el foco de errores del servidor se intentaba aplicar mientras el input seguía deshabilitado. Se reprodujo con una prueba que fallaba y se corrigió habilitando antes de enfocar. A pedido del usuario, el éxito enfoca ahora la nueva primera tarjeta. Los seis escenarios adicionales de foco pasaron en los tres motores.
+
+El primer intento de un ErrorDocument PHP para el 413 concatenó dos respuestas por la interacción con mod_php. Se sustituyó por JSON estático y se impide continuar la respuesta original cuando Apache ya respondió. Las pruebas HTTP comprueban que se parsea un único objeto, incluso con transferencia chunked y cuerpos mayores al límite PHP. La regresión completa final pasó: 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP y 57 casos de navegador.
 
 Se inspeccionaron capturas reales de escritorio y móvil generadas por Playwright. Reportes/capturas se conservan localmente en playwright-report/ y test-results/ y no se versionan.
 
