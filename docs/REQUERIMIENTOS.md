@@ -13,7 +13,7 @@ Referencia: consigna recibida y planificación externa. Esta matriz permite revi
 | O-05 | Implementado y probado. | UNIQUE case-insensitive y errores de email; concurrencia/sesiones distintas. |
 | O-06 | Implementado y probado. | Regex de 9 dígitos ASCII con 09 y sin saneamiento que acepte formatos prohibidos. |
 | O-07 | Implementado y probado. | UNIQUE de teléfono informado; NULL para ausencia. |
-| O-08 | Implementado y probado. | Errores por campo; inputs habilitados antes de enfocar el primer inválido; valores conservados. |
+| O-08 | Implementado y probado. | Errores por campo que se actualizan al corregir; inputs habilitados antes de enfocar el primer inválido; valores conservados. |
 | O-09 | Implementado y probado localmente. | POST JSON por Ajax, INSERT PDO y fecha de DB. |
 | O-10 | Implementado y probado. | Alta confirmada primera desde cualquier página y enfocada; protección ante GET tardío. |
 | O-11 | Implementado y probado. | Listado SQL real y persistencia tras recarga/reinicio. |
@@ -45,14 +45,14 @@ Referencia: consigna recibida y planificación externa. Esta matriz permite revi
 | B-09 | Bloqueo de envío, conservación y sin reintento automático de POST, probado. |
 | B-10 | CSRF de sesión, mismo origen y GET sin efectos, probado por HTTP/UI. |
 | B-11 | Límites, no-store y cookies/cabeceras configurados. HTTPS/Secure queda preparado según APP_URL; validación en dominio HTTPS pendiente. |
-| B-12 | 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP reportadas y 57 escenarios de navegador. |
+| B-12 | 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP reportadas y 78 escenarios de navegador, incluidos feedback al corregir y revisión axe/teclado. |
 
 ## Extras de valor
 
 | ID | Resultado |
 | --- | --- |
 | V-01 | Diseño propio de inputs, tipografía, espacios, estados y responsive; capturas inspeccionadas. |
-| V-02 | Labels, aria-describedby/invalid/live, foco/teclado y movimiento reducido. El foco del alta se conserva al actualizar, sin robarlo si la persona vuelve al formulario; probado también en móvil. |
+| V-02 | Labels, aria-describedby/invalid/live, foco/teclado y movimiento reducido. Foco de alta conservado sin robarlo, enlace de salto y revisión axe en estados inicial/error/éxito, móvil y texto al 200%. |
 | V-03 | Vacío/carga/guardado/error y reintento de GET, probado. |
 | V-04 | Mensaje de éxito y destaque breve de tarjeta, respetando movimiento reducido. |
 | V-05 | Workflow de CI preparado con los comandos verificados localmente; ejecución en GitHub diferida. |

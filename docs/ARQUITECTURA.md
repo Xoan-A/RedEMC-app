@@ -56,4 +56,22 @@ El alta confirmada aparece arriba aun desde otra página; se invalidan respuesta
 
 Después de un alta se enfoca la nueva primera tarjeta, identificada por el nombre y con tabindex=-1 para no agregar pasos a la navegación con Tab. Al reemplazar el listado se restaura ese foco sin volver a desplazar la página, únicamente si seguía allí: si la persona volvió al formulario, no se le roba el foco. Ante errores por campo se habilitan primero los inputs y después se enfoca el primer campo inválido, conservando los valores.
 
+Después de un error se revisa únicamente el feedback del campo editado, usando las reglas locales compartidas, sin requests ni cambios de foco. Mientras haya un error visible se actualiza al escribir; después de corregirlo se vuelve a comprobar al salir del campo, evitando errores nuevos en cada tecla. No se anticipan errores en campos aún no rechazados. El resumen de validación se retira cuando no quedan errores visibles; los avisos de red/sesión se conservan.
+
+Un rechazo del servidor permanece asociado al valor enviado, normalizado con las mismas reglas del formulario. En email se compara sin distinguir mayúsculas. Cambiar a otro dato retira el rechazo obsoleto, pero no confirma que el nuevo sea único; el siguiente POST vuelve a comprobarlo en PHP/MySQL. Si se vuelve al dato rechazado, el mensaje se restaura al salir del campo.
+
 Estados de carga, vacío, error y guardado son distintos. La nueva tarjeta se destaca brevemente, con prefers-reduced-motion respetado. Los tests incluyen 320–1280 px, texto al 200%, email largo y teclado.
+
+La revisión automatizada usa axe durante Playwright para comprobar reglas WCAG A/AA aplicables en estados inicial, de error y de éxito, además de teclado, móvil y texto ampliado. El enlace de salto tiene tabindex=0 para entrar en el orden natural incluso en el modo de WebKit que omite enlaces. Apunta a un main con tabindex=-1 para recibir foco sin añadir otro paso al recorrido normal de Tab. Axe es una dependencia de desarrollo y no añade scripts ni requests a la app publicada. No sustituye una revisión con lector de pantalla ni certifica conformidad completa.
+
+## Opciones evaluadas de actualización y capacidad
+
+El listado se consulta al cargar la página, paginar, reintentar un fallo y después de un alta en esa pestaña; una falla de resultado incierto también permite verificarlo mediante GET. No hay sincronización entre clientes ni sondeo periódico. La consigna exige reflejar el alta inmediatamente en la página emisora; mantener otras sesiones actualizadas sería un extra.
+
+Si se incorpora ese extra, una opción acotada es consultar al volver a una pestaña y cada 30 segundos mientras esté visible, evitando solicitudes superpuestas, pausando en segundo plano y aplicando espera creciente ante fallas. Debe conservar formulario, página, foco y posición de lectura. BroadcastChannel puede avisar inmediatamente a otras pestañas del mismo navegador/origen; no comunica otros usuarios o dispositivos. SSE o WebSocket requieren evaluar conexiones persistentes y el despliegue PHP antes de elegirlos. Estas alternativas están evaluadas, no implementadas.
+
+La fecha se guarda una sola vez como created_at DATETIME(6), en UTC, y la API devuelve su representación ISO 8601 completa. El elemento time conserva ese valor completo en datetime; el texto visible resume día y mes en hora de Uruguay. Mostrar año/hora es una decisión de presentación y no necesita otro campo almacenado.
+
+El rate limiting queda condicionado al despliegue/exposición: definir umbrales, identidad del cliente y proxy confiable, contador atómico compartido o protección en infraestructura, expiración, JSON 429 con Retry-After y pruebas de concurrencia. Protege disponibilidad y consumo bajo exceso; no aumenta capacidad de procesamiento. Una sesión o un contador en el navegador no son límites globales.
+
+No se añade una cola: validar e insertar un registro es una operación corta y el 201 confirma persistencia. RabbitMQ exigiría broker, workers, reintentos, idempotencia y estados pendientes para un alta diferida. Una cola tendría sentido ante tareas de fondo reales, como importaciones o notificaciones, si se ampliara el alcance.

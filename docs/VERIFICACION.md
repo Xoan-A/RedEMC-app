@@ -7,6 +7,7 @@ Fecha: **27 de noviembre de 2026**, Uruguay. Esta evidencia corresponde a ejecuc
 - Windows/PowerShell, Docker Desktop con contenedores Linux.
 - PHP 8.4.28, Apache 2.4.71 y MySQL 8.4.13.
 - Node 22.14.0, Playwright 1.65.1.
+- @axe-core/playwright 4.14.1 como herramienta de desarrollo para auditoría automatizada.
 - Bootstrap 5.3.9 y jQuery completo 4.1.0, servidos localmente con licencias.
 - Chromium 159.0.8154.6, Firefox 159.0 y WebKit 27.2 provistos por Playwright.
 
@@ -20,7 +21,8 @@ Se verificó tanto el entorno inicial como un segundo proyecto Compose redemc-cl
 | PHP/MySQL | **86 aserciones, 0 fallas.** | docker compose --profile test run --rm tests |
 | Validación JavaScript | **49 casos, 0 fallas.** | npm run test:validation |
 | Contrato HTTP y concurrencia | **13 pruebas reportadas, 0 fallas**: un grupo y 12 subcasos. | npm run test:api |
-| Navegador | **57 casos, 0 fallas**: 19 escenarios por cada motor. | npm run test:e2e |
+| Navegador | **78 casos, 0 fallas**: 26 escenarios por cada motor. | npm run test:e2e |
+| Accesibilidad automatizada | **12 análisis axe sin violaciones detectadas**, incluidos en los seis casos de accesibilidad de la suite de navegador. | tests/e2e/accessibility.spec.cjs |
 | Assets/licencias | 4 archivos verificados por SHA-384. | npm run vendor:verify |
 | Dependencias Node | npm audit informó 0 vulnerabilidades conocidas en esta ejecución. | npm audit |
 | Persistencia | Registro recuperado tras reiniciar app-test y consultar con sesión nueva. | tests/api/persistence.cjs create/check |
@@ -44,6 +46,9 @@ El chequeo de npm no cubre por sí solo PHP, imágenes Docker ni las bibliotecas
 - Falla de red, CSRF renovado sin reenvío automático, falla del GET después de 201 y respuestas antiguas que no pisan el alta.
 - Foco en el nuevo primer registro tras 201; conservación al reemplazar el listado, sin robar el foco si el usuario vuelve al formulario; comprobado también en viewport móvil.
 - Foco del error real 409 y del 422 simulado después de habilitar los inputs, sin perder valores.
+- Actualización de mensajes y aria-invalid al corregir campos, sin requests por tecla, sin perder otros errores ni mover el foco.
+- Revalidación al salir de campos previamente rechazados, comparación de duplicados sin distinguir mayúsculas, normalización NFC y conservación de avisos de guardado incierto.
+- Reglas automatizables WCAG A/AA mediante axe en estados inicial/error/éxito, móvil y texto al 200%; recorrido de teclado y enlace de salto al contenido principal.
 - 413 real de Apache: un único JSON, cabeceras y mensaje, con Content-Length y transferencia chunked. Se incluyen cuerpos de 8–17 KiB, por encima de los límites de Apache y PHP.
 - 413 JSON y HTML simulado de infraestructura externa: rechazo claro, valores conservados y ningún reintento de POST ni GET adicional.
 - Estados de error/vacío diferenciados y reintento del listado.
@@ -57,13 +62,20 @@ El primer lote de 24 casos de navegador pasó. Los casos adicionales detectaron 
 
 La revisión posterior detectó que el foco de errores del servidor se intentaba aplicar mientras el input seguía deshabilitado. Se reprodujo con una prueba que fallaba y se corrigió habilitando antes de enfocar. A pedido del usuario, el éxito enfoca ahora la nueva primera tarjeta. Los seis escenarios adicionales de foco pasaron en los tres motores.
 
-El primer intento de un ErrorDocument PHP para el 413 concatenó dos respuestas por la interacción con mod_php. Se sustituyó por JSON estático y se impide continuar la respuesta original cuando Apache ya respondió. Las pruebas HTTP comprueban que se parsea un único objeto, incluso con transferencia chunked y cuerpos mayores al límite PHP. La regresión completa final pasó: 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP y 57 casos de navegador.
+El primer intento de un ErrorDocument PHP para el 413 concatenó dos respuestas por la interacción con mod_php. Se sustituyó por JSON estático y se impide continuar la respuesta original cuando Apache ya respondió. Las pruebas HTTP comprueban que se parsea un único objeto, incluso con transferencia chunked y cuerpos mayores al límite PHP. La regresión de esa etapa pasó: 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP y 57 casos de navegador.
+
+La ampliación posterior verifica que los errores obsoletos se retiren al corregir cada campo sin consultar al servidor. Los casos reales de 409 comprueban que cambiar únicamente el casing del email no oculte el rechazo; un nuevo valor se vuelve a comprobar al guardar. Los errores 422 y los avisos de red tienen casos separados.
+
+La revisión de teclado detectó que el enlace de salto desplazaba la vista sin enfocar el contenido principal. Se añadió tabindex=-1 a main y se comprueba su activación por teclado. WebKit omite enlaces según su [modo de navegación documentado](https://github.com/microsoft/playwright/issues/5609); en Windows, Alt+Tab no cambió ese comportamiento. Una comprobación directa mostró que tabindex=0 explícito en el enlace permite alcanzarlo con Tab. Se aplicó ese atributo y se conserva la prueba de teclado para los tres motores.
+
+La verificación final de esta revisión pasó: sintaxis PHP, 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP, 4 assets/licencias y 78 casos de navegador. Los cinco escenarios nuevos de feedback y los dos de accesibilidad se ejecutaron en Chromium, Firefox y WebKit. Los 12 análisis axe no detectaron violaciones dentro de las reglas seleccionadas; su alcance y pendientes se detallan abajo.
 
 Se inspeccionaron capturas reales de escritorio y móvil generadas por Playwright. Reportes/capturas se conservan localmente en playwright-report/ y test-results/ y no se versionan.
 
 ## Límites y pendientes
 
 - No se ejecutó en Safari real, móviles físicos ni lectores de pantalla. WebKit y emulación de viewport no sustituyen esas verificaciones.
+- Axe comprueba un subconjunto automatizable de accesibilidad; cero violaciones detectadas no equivale a conformidad completa con WCAG.
 - No se hicieron pruebas de carga a gran escala, pentest ni auditoría exhaustiva de dependencias/infraestructura. El índice, límite SQL y pruebas de concurrencia comprueban decisiones concretas para esta escala.
 - La simulación de fallas de red/GET/CSRF se realizó mediante interceptación de Playwright; no se afirma haber provocado una caída física de MySQL.
 - No se conectaron GitHub/Railway, no se ejecutó la CI en GitHub y no se hizo prueba desde un dominio público.
