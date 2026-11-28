@@ -2,6 +2,9 @@
   "name": "redemc-verification",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "test:validation": "node --test tests/js/*.test.cjs",
     "test:api": "node --test --test-reporter=spec tests/api/*.test.cjs",
@@ -9,6 +12,7 @@
     "vendor:verify": "node bin/vendor-assets.mjs --verify"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.1"
   }
 }

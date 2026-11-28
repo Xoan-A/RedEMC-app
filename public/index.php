@@ -34,14 +34,14 @@ try {
     <script defer src="/assets/js/app.js"></script>
 </head>
 <body>
-    <a class="skip-link" href="#main">Ir al contenido</a>
+    <a class="skip-link" href="#main" tabindex="0">Ir al contenido</a>
     <header class="site-header">
         <div class="container page-container d-flex align-items-center justify-content-between gap-3">
             <a class="brand" href="/" aria-label="RedEMC, inicio"><span>red</span>EMC<span class="brand-mark" aria-hidden="true">+</span></a>
             <span class="header-label">Directorio de personas</span>
         </div>
     </header>
-    <main id="main" class="container page-container">
+    <main id="main" class="container page-container" tabindex="-1">
         <div class="page-intro">
             <p class="eyebrow">CONECTAR EMPIEZA POR CONOCERNOS</p>
             <h1>Personas, en un solo lugar.</h1>

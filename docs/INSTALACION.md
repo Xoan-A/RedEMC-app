@@ -5,10 +5,10 @@ El README se mantiene mínimo por instrucción del usuario. Esta guía contiene 
 ## Requisitos
 
 - Docker con contenedores Linux y Docker Compose v2.
-- Node.js 22 o posterior y npm, solo para verificaciones. La aplicación publicada no necesita Node.
+- Node.js 22.12.0 o posterior y npm, solo para verificaciones. La aplicación publicada no necesita Node.
 - Puertos locales 8080 y 8081 libres; pueden cambiarse en .env.
 
-Entorno probado: PHP 8.4.28, MySQL 8.4.13, Bootstrap 5.3.9, jQuery completo 4.1.0 y Playwright 1.65.1. Las imágenes base y MySQL están fijadas por digest; las dependencias Node por package-lock.json y los assets por hashes SHA-384.
+Entorno probado: PHP 8.4.28, MySQL 8.4.13, Bootstrap 5.3.9, jQuery completo 4.1.0 y Playwright 1.65.1. La auditoría automatizada de accesibilidad usa @axe-core/playwright 4.14.1 solo durante las pruebas. Las imágenes base y MySQL están fijadas por digest; las dependencias Node por package-lock.json y los assets por hashes SHA-384.
 
 ## Arranque
 
