@@ -55,7 +55,7 @@ h2 { font-size: 1.4rem; font-weight: 650; letter-spacing: -.025em; margin: .45re
 .person-name { font-weight: 650; font-size: 1rem; margin-bottom: .15rem; overflow-wrap: anywhere; }
 .person-email, .person-phone { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; margin: 0; }
 .person-phone { margin-top: .25rem; }
-.person-date { color: var(--muted); font-size: .8125rem; white-space: nowrap; padding-top: .15rem; }
+.person-date { color: var(--muted); font-size: .8125rem; min-width: 0; max-width: 11rem; overflow-wrap: anywhere; padding-top: .15rem; }
 .person-card.is-new { animation: added 1.8s ease-out; }
 @keyframes added { from { background: #dff3e9; } to { background: transparent; } }
 .empty-state { text-align: center; padding: 3.2rem 2rem 4rem; color: var(--muted); }

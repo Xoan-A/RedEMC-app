@@ -18,7 +18,8 @@
     var pageActive = isPageActive();
     var token = $('meta[name="csrf-token"]').attr('content');
     var dateFormatter = new Intl.DateTimeFormat('es-UY', {
-        day: '2-digit', month: 'short', timeZone: 'America/Montevideo'
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Montevideo'
     });
 
     function status(message, kind) {

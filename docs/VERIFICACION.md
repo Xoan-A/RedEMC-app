@@ -80,6 +80,8 @@ La verificación de esa revisión pasó: sintaxis PHP, 86 aserciones PHP/MySQL, 
 
 La actualización posterior incorporó polling activo y rate limiting. Las pruebas exactas de tiempos usan el reloj pausado, evitando sumar tiempo real a los límites de 30 segundos. La revisión detectó que la restauración de scroll heredaba la animación de Bootstrap; se cambió a desplazamiento instantáneo y pasó en los tres motores. La regresión completa final pasó: 112 aserciones PHP/MySQL, 49 casos JS, 17 pruebas HTTP, 4 assets/licencias y 96 casos de navegador.
 
+Para añadir año y hora al texto visible se ejecutaron 12 casos existentes de accesibilidad, teclado y adaptación de pantalla: todos pasaron en Chromium, Firefox y WebKit. Una comprobación puntual adicional por motor usó un navegador configurado en Asia/Tokyo y un registro de 2027-01-01 02:05 UTC: se mostraron correctamente 31 de diciembre de 2026, 23:05 de Uruguay, conservando el ISO completo en datetime. Se verificaron anchos de 1280/768/375/320 px y texto al 200% sin desbordamiento horizontal. Esta revisión de presentación no repitió la suite completa de la etapa anterior.
+
 Se inspeccionaron capturas reales de escritorio y móvil generadas por Playwright. Reportes/capturas se conservan localmente en playwright-report/ y test-results/ y no se versionan.
 
 ## Límites y pendientes
