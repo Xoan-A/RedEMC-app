@@ -6,7 +6,7 @@ El README se mantiene mínimo por instrucción del usuario. Esta guía contiene 
 
 - Docker con contenedores Linux y Docker Compose v2.
 - Node.js 22.12.0 o posterior y npm, solo para verificaciones. La aplicación publicada no necesita Node.
-- Puertos locales 8080 y 8081 libres; pueden cambiarse en .env.
+- Puertos locales 8080, 8081 y 8082 libres; pueden cambiarse en .env. El tercero es exclusivo de pruebas de cuotas.
 
 Entorno probado: PHP 8.4.28, MySQL 8.4.13, Bootstrap 5.3.9, jQuery completo 4.1.0 y Playwright 1.65.1. La auditoría automatizada de accesibilidad usa @axe-core/playwright 4.14.1 solo durante las pruebas. Las imágenes base y MySQL están fijadas por digest; las dependencias Node por package-lock.json y los assets por hashes SHA-384.
 
@@ -27,7 +27,15 @@ docker compose up -d --wait db app
 
 Abrir **http://localhost:8080**. La base arranca vacía; no se cargan contactos de ejemplo en la aplicación normal. MySQL no publica un puerto hacia el host.
 
-El primer arranque crea el esquema y restringe al usuario redemc a SELECT/INSERT. Los datos quedan en el volumen mysql-data. Los scripts de inicialización no se vuelven a ejecutar sobre un volumen ya existente. Cambiar las contraseñas de .env después de inicializarlo no cambia automáticamente las credenciales de MySQL.
+El primer arranque crea las tablas people/rate_limits y restringe al usuario redemc a SELECT/INSERT, con UPDATE/DELETE únicamente para rate_limits. Los datos quedan en el volumen mysql-data. Los scripts de inicialización no se vuelven a ejecutar sobre un volumen ya existente. Cambiar las contraseñas de .env después de inicializarlo no cambia automáticamente las credenciales de MySQL.
+
+Si se actualiza un volumen local creado antes del rate limiter, aplicar la tabla nueva y sus permisos sin borrar contactos:
+
+~~~powershell
+docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot < /docker-entrypoint-initdb.d/20-permissions.sql'
+~~~
+
+Ese script es idempotente y está pensado únicamente para las bases locales conocidas. Para otro proveedor, seguir docs/DESPLIEGUE.md con credencial administrativa y nombres adaptados. RATE_LIMIT_GET/POST son opcionales: sus defaults son 120 lecturas y 30 envíos por ventana de 60 segundos.
 
 Si se cambia APP_PORT, Compose actualiza APP_URL y el puerto publicado; recrear app. Abrir con localhost, porque el control de origen usa esa URL exacta. Para Railway configurar una APP_URL HTTPS explícita.
 
@@ -39,7 +47,7 @@ npm run vendor:verify
 npm run test:validation
 docker compose --profile test run --rm tests bin/lint.php
 docker compose --profile test run --rm tests
-docker compose --profile test up -d --wait app-test
+docker compose --profile test up -d --wait app-test app-rate-test
 npm run test:api
 npx playwright install chromium firefox webkit
 npm run test:e2e
@@ -62,6 +70,10 @@ En Linux, los navegadores pueden necesitar npx playwright install --with-deps ch
 Las pruebas PHP crean/vacían únicamente la tabla de la base redemc_test, con credencial administrativa del contenedor de tests. El código exige APP_ENV=test y nombre de base terminado en _test antes de ejecutar esas operaciones. app-test usa la credencial limitada de aplicación.
 
 Las pruebas HTTP/navegador escriben en http://localhost:8081, con la misma imagen que la app normal y otra base. No apuntarlas a la aplicación normal ni ejecutarlas mientras se recrean contenedores o se vacía la base. Si cambia TEST_PORT, definir TEST_URL con el mismo puerto al ejecutar Node/Playwright.
+
+Las pruebas de cuotas usan además http://localhost:8082, con 6 GET y 3 POST por ventana, y la misma base aislada. Si cambia RATE_TEST_PORT, definir RATE_TEST_URL. app-test permite 10000 solicitudes por método para no agotar cuotas durante la regresión; el limiter sigue activo y app-rate-test comprueba los rechazos reales. Antes de repetir la suite HTTP dentro de un minuto, volver a ejecutar las pruebas PHP para reiniciar los contadores de la base de tests. Los archivos HTTP se ejecutan secuencialmente porque comparan cantidades en esa base compartida.
+
+Las pruebas de actualización automática usan reloj pausado y eventos simulados de visibilidad/foco para comprobar 30 segundos activos sin esperar tiempo real. Eso no acredita una prueba física con Alt+Tab en cada sistema operativo.
 
 Los reportes y capturas quedan en playwright-report/ y test-results/, ignorados por Git. WebKit automatizado no equivale a una prueba en Safari real.
 

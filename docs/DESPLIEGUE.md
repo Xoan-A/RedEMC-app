@@ -33,9 +33,11 @@ La primera salud puede fallar hasta crear la tabla: preparar el esquema/usuario 
 | DB_HOST | Host privado del servicio MySQL |
 | DB_PORT | Puerto MySQL, normalmente 3306 |
 | DB_DATABASE | Base creada dentro del proyecto |
-| DB_USERNAME | Usuario restringido a SELECT/INSERT |
+| DB_USERNAME | SELECT/INSERT sobre contactos; UPDATE/DELETE solo sobre rate_limits |
 | DB_PASSWORD | Secreto de ese usuario |
 | PORT | Provisto por Railway; el contenedor tiene 8080 como valor local |
+| RATE_LIMIT_GET | Opcional, default 120 solicitudes por ventana de 60 segundos |
+| RATE_LIMIT_POST | Opcional, default 30 solicitudes por ventana de 60 segundos |
 
 MYSQL_ROOT_PASSWORD y RUNTIME_DB_PASSWORD son exclusivos del Compose/pruebas locales; no configurarlos en el servicio público PHP. No guardar valores reales en railway.json, Dockerfile, README, Git o capturas.
 
@@ -45,7 +47,9 @@ Ejecutar database/schema.sql contra la base elegida. Alternativamente bin/migrat
 
 El esquema inicial es idempotente y no elimina registros. No es un sistema de actualización automática de columnas: un cambio posterior requiere una migración explícita.
 
-Después, crear un usuario de aplicación y otorgar únicamente SELECT/INSERT sobre la base. El script docker/20-permissions.sql es solo para Compose local con nombres conocidos; no copiar sus nombres de base a Railway sin adaptarlos. Nunca publicar la contraseña final en un .sql versionado.
+Después, crear un usuario de aplicación y otorgar SELECT/INSERT sobre la base, más UPDATE/DELETE únicamente sobre rate_limits. El usuario sigue sin permisos para modificar o borrar contactos de people. El script docker/20-permissions.sql es solo para Compose local con nombres conocidos; no copiar sus nombres de base a Railway sin adaptarlos. Nunca publicar la contraseña final en un .sql versionado.
+
+El healthcheck consulta ambas tablas, por lo que el esquema actualizado debe estar aplicado antes del deploy. El rate limiter identifica REMOTE_ADDR e ignora cabeceras reenviadas no verificadas. Comprobar qué dirección presenta realmente el proxy del proveedor: si todos comparten esa dirección, también compartirán cuota. Antes de ampliar a límites por IP pública, definir explícitamente proxies confiables o usar el control equivalente de infraestructura; no confiar indiscriminadamente en X-Forwarded-For.
 
 Si se usa un hostname privado desde una laptop, no va a resolver fuera de esa red. Usar ejecución autenticada dentro del proyecto o un acceso externo temporal apropiado, con credenciales fuera de comandos/capturas; retirar exposición externa si se habilitó.
 

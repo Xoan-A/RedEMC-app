@@ -37,7 +37,7 @@ Referencia: consigna recibida y planificación externa. Esta matriz permite revi
 | B-01 | Reglas/fixtures compartidos, validación JS y autoridad PHP, probado. |
 | B-02 | UNIQUE/NULL y concurrencia MySQL, probado. |
 | B-03 | Email ASCII y collation explícita case-insensitive, probado. |
-| B-04 | PDO nativo, parámetros y usuario SELECT/INSERT, con permisos rechazados comprobados. |
+| B-04 | PDO nativo, parámetros y SELECT/INSERT para contactos. UPDATE/DELETE solo en rate_limits; operaciones sobre contactos rechazadas comprobadas. |
 | B-05 | Renderizado como texto y escape PHP, pruebas de entrada maliciosa y salida segura. |
 | B-06 | Entorno externo, .gitignore/.dockerignore y public/ como raíz; archivos privados inaccesibles. |
 | B-07 | JSON/estados/captura de errores y logs sin PII; 413 de Apache uniforme en JSON, incluso con transferencia chunked; la UI conserva tolerancia a HTML externo. |
@@ -45,7 +45,7 @@ Referencia: consigna recibida y planificación externa. Esta matriz permite revi
 | B-09 | Bloqueo de envío, conservación y sin reintento automático de POST, probado. |
 | B-10 | CSRF de sesión, mismo origen y GET sin efectos, probado por HTTP/UI. |
 | B-11 | Límites, no-store y cookies/cabeceras configurados. HTTPS/Secure queda preparado según APP_URL; validación en dominio HTTPS pendiente. |
-| B-12 | 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP reportadas y 78 escenarios de navegador, incluidos feedback al corregir y revisión axe/teclado. |
+| B-12 | 112 aserciones PHP/MySQL, 49 casos JS, 17 pruebas HTTP reportadas y 96 escenarios de navegador. Incluye cuotas concurrentes, expiración, inicialización nueva y polling activo. |
 
 ## Extras de valor
 
@@ -53,11 +53,12 @@ Referencia: consigna recibida y planificación externa. Esta matriz permite revi
 | --- | --- |
 | V-01 | Diseño propio de inputs, tipografía, espacios, estados y responsive; capturas inspeccionadas. |
 | V-02 | Labels, aria-describedby/invalid/live, foco/teclado y movimiento reducido. Foco de alta conservado sin robarlo, enlace de salto y revisión axe en estados inicial/error/éxito, móvil y texto al 200%. |
-| V-03 | Vacío/carga/guardado/error y reintento de GET, probado. |
+| V-03 | Estados y reintento de GET; consulta al regresar y cada 30 segundos activos, sin superposición, con pausa, backoff y Retry-After. Formulario/página/foco/desplazamiento conservados. |
 | V-04 | Mensaje de éxito y destaque breve de tarjeta, respetando movimiento reducido. |
 | V-05 | Workflow de CI preparado con los comandos verificados localmente; ejecución en GitHub diferida. |
 | V-06 | Decisiones y evidencia en docs/; incorporación al README diferida por instrucción del usuario. |
 | V-07 | Healthcheck con conectividad/tabla y sin datos personales, probado. |
+| V-08 | Rate limiter MySQL por cliente de conexión y método: 120 GET/30 POST por ventana de 60 s por defecto. Cuotas configurables, contador atómico, expiración, 429/Retry-After y pruebas de concurrencia/sesiones distintas. Identidad detrás del proxy público pendiente. |
 
 No se incorporaron login, CRUD adicional, búsqueda, exportación, verificación de buzón/SMS, EAI/IDN directo, servicios externos ni seguimiento de usuarios.
 

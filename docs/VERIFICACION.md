@@ -13,15 +13,17 @@ Fecha: **27 de noviembre de 2026**, Uruguay. Esta evidencia corresponde a ejecuc
 
 Se verificó tanto el entorno inicial como un segundo proyecto Compose redemc-cleancheck con volumen/base nuevos y puertos 18080/18081. Las pruebas no usaron SQLite ni la base normal de contactos.
 
+Tras incorporar los contadores también se verificó su inicialización y sus permisos desde una base nueva mediante redemc-rate-initcheck: 112 aserciones sin fallas. El proyecto temporal se detuvo y sus contenedores se retiraron, conservando el volumen.
+
 ## Resultados
 
 | Verificación | Resultado | Evidencia reproducible |
 | --- | --- | --- |
 | Sintaxis PHP | Sin errores en todos los archivos PHP propios. | docker compose --profile test run --rm tests bin/lint.php |
-| PHP/MySQL | **86 aserciones, 0 fallas.** | docker compose --profile test run --rm tests |
+| PHP/MySQL | **112 aserciones, 0 fallas.** | docker compose --profile test run --rm tests |
 | Validación JavaScript | **49 casos, 0 fallas.** | npm run test:validation |
-| Contrato HTTP y concurrencia | **13 pruebas reportadas, 0 fallas**: un grupo y 12 subcasos. | npm run test:api |
-| Navegador | **78 casos, 0 fallas**: 26 escenarios por cada motor. | npm run test:e2e |
+| Contrato HTTP y concurrencia | **17 pruebas reportadas, 0 fallas**: dos grupos y 15 subcasos. | npm run test:api |
+| Navegador | **96 casos, 0 fallas**: 32 escenarios por cada motor. | npm run test:e2e |
 | Accesibilidad automatizada | **12 análisis axe sin violaciones detectadas**, incluidos en los seis casos de accesibilidad de la suite de navegador. | tests/e2e/accessibility.spec.cjs |
 | Assets/licencias | 4 archivos verificados por SHA-384. | npm run vendor:verify |
 | Dependencias Node | npm audit informó 0 vulnerabilidades conocidas en esta ejecución. | npm audit |
@@ -41,7 +43,7 @@ El chequeo de npm no cubre por sí solo PHP, imágenes Docker ni las bibliotecas
 - Solicitudes concurrentes con sesiones distintas: un alta y un conflicto para el mismo email/teléfono.
 - Múltiples NULL en teléfono, fecha asignada por DB, repetición del esquema sin pérdida de registros.
 - 17 filas paginadas como 8/8/1, sin repeticiones, página fuera de rango y empate de fecha resuelto por id.
-- Usuario runtime autorizado para SELECT/INSERT y rechazado para UPDATE/DELETE/CREATE/DROP.
+- Usuario runtime autorizado para SELECT/INSERT de contactos y rechazado para UPDATE/DELETE/CREATE/DROP sobre ellos. UPDATE/DELETE solo sobre contadores, comprobados al consumir/limpiar cuotas.
 - Alta Ajax sin navegación, inserción arriba desde página 2, conservación de valores y prevención de doble envío.
 - Falla de red, CSRF renovado sin reenvío automático, falla del GET después de 201 y respuestas antiguas que no pisan el alta.
 - Foco en el nuevo primer registro tras 201; conservación al reemplazar el listado, sin robar el foco si el usuario vuelve al formulario; comprobado también en viewport móvil.
@@ -55,6 +57,12 @@ El chequeo de npm no cubre por sí solo PHP, imágenes Docker ni las bibliotecas
 - Ausencia de tablas, uso de teclado, asociación de errores, máximo 8 tarjetas y ausencia de requests a assets externos.
 - Anchos 320/375/768/1280, texto al 200%, email largo y preferencia de movimiento reducido.
 - .env, .git/config, src/, bin/ y estructura SQL no accesibles desde la raíz pública.
+- Rate limiter: configuración, cuota independiente por método/cliente, expiración, persistencia entre instancias y limpieza acotada de buckets vencidos.
+- HTTP 429 con JSON/no-store/Retry-After, cuota compartida entre sesiones, cabeceras reenviadas que no permiten evadirla y 12 POST concurrentes con exactamente 3 altas y 9 rechazos.
+- Healthcheck y renovación CSRF disponibles después de agotar cuotas. Healthcheck consulta ambas tablas.
+- Refresco después de 30 segundos activos, pausa por pestaña oculta o ventana desenfocada, retorno con un único GET y sin intervalos acumulados.
+- Polling sin superposición con GET/POST, conservación de formulario/página/foco/scroll y foco alternativo en el título cuando el registro sale de la página.
+- Espera creciente ante fallas y respeto de Retry-After incluso al regresar; POST 429 sin pérdida de datos ni reenvío automático.
 
 ## Hallazgos corregidos
 
@@ -68,13 +76,17 @@ La ampliación posterior verifica que los errores obsoletos se retiren al correg
 
 La revisión de teclado detectó que el enlace de salto desplazaba la vista sin enfocar el contenido principal. Se añadió tabindex=-1 a main y se comprueba su activación por teclado. WebKit omite enlaces según su [modo de navegación documentado](https://github.com/microsoft/playwright/issues/5609); en Windows, Alt+Tab no cambió ese comportamiento. Una comprobación directa mostró que tabindex=0 explícito en el enlace permite alcanzarlo con Tab. Se aplicó ese atributo y se conserva la prueba de teclado para los tres motores.
 
-La verificación final de esta revisión pasó: sintaxis PHP, 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP, 4 assets/licencias y 78 casos de navegador. Los cinco escenarios nuevos de feedback y los dos de accesibilidad se ejecutaron en Chromium, Firefox y WebKit. Los 12 análisis axe no detectaron violaciones dentro de las reglas seleccionadas; su alcance y pendientes se detallan abajo.
+La verificación de esa revisión pasó: sintaxis PHP, 86 aserciones PHP/MySQL, 49 casos JS, 13 pruebas HTTP, 4 assets/licencias y 78 casos de navegador. Los cinco escenarios nuevos de feedback y los dos de accesibilidad se ejecutaron en Chromium, Firefox y WebKit. Los 12 análisis axe no detectaron violaciones dentro de las reglas seleccionadas; su alcance y pendientes se detallan abajo.
+
+La actualización posterior incorporó polling activo y rate limiting. Las pruebas exactas de tiempos usan el reloj pausado, evitando sumar tiempo real a los límites de 30 segundos. La revisión detectó que la restauración de scroll heredaba la animación de Bootstrap; se cambió a desplazamiento instantáneo y pasó en los tres motores. La regresión completa final pasó: 112 aserciones PHP/MySQL, 49 casos JS, 17 pruebas HTTP, 4 assets/licencias y 96 casos de navegador.
 
 Se inspeccionaron capturas reales de escritorio y móvil generadas por Playwright. Reportes/capturas se conservan localmente en playwright-report/ y test-results/ y no se versionan.
 
 ## Límites y pendientes
 
 - No se ejecutó en Safari real, móviles físicos ni lectores de pantalla. WebKit y emulación de viewport no sustituyen esas verificaciones.
+- La visibilidad/foco de ventana y los intervalos se simularon con eventos y reloj de Playwright; no se realizó una prueba física de Alt+Tab en cada sistema operativo.
+- El limiter usa REMOTE_ADDR; la identidad y las cuotas efectivas detrás del proxy público están pendientes de validación al desplegar. No se afirma protección contra ataques distribuidos ni mayor capacidad de procesamiento.
 - Axe comprueba un subconjunto automatizable de accesibilidad; cero violaciones detectadas no equivale a conformidad completa con WCAG.
 - No se hicieron pruebas de carga a gran escala, pentest ni auditoría exhaustiva de dependencias/infraestructura. El índice, límite SQL y pruebas de concurrencia comprueban decisiones concretas para esta escala.
 - La simulación de fallas de red/GET/CSRF se realizó mediante interceptación de Playwright; no se afirma haber provocado una caída física de MySQL.

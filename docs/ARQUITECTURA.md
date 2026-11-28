@@ -36,7 +36,7 @@ Las reglas residen en public/assets/validation-rules.json. PHP ancla con inicio/
 
 ## Seguridad
 
-PDO usa preparaciones nativas y valores enlazados; LIMIT/OFFSET son enteros. La credencial runtime solo lee/inserta, y las migraciones CLI usan otra credencial.
+PDO usa preparaciones nativas y valores enlazados; LIMIT/OFFSET son enteros. La credencial runtime solo lee/inserta contactos; UPDATE/DELETE se conceden únicamente sobre rate_limits para contar y limpiar vencimientos. Las migraciones CLI usan otra credencial.
 
 Los datos se renderizan como texto, sin insertar HTML recibido. Se agregan CSP sin scripts inline, nosniff, Referrer-Policy y no-store. Apache sirve exclusivamente public/ y no lista directorios. Errores técnicos no exponen SQL, rutas o credenciales; los logs de aplicación registran tipo/código, no mensajes del driver con datos de contactos.
 
@@ -46,7 +46,7 @@ Se limitan cuerpo a 8 KiB, tipos y longitudes. Los secretos quedan en entorno y 
 
 La UI muestra el rechazo 413 sin reintentar el POST ni tratarlo como guardado incierto; conserva todos los valores. También tolera un 413 HTML de un proxy externo, que no está bajo control de la app. Uniformar este contrato mejora la mantenibilidad e integración con clientes; no añade capacidad de carga. El uso del documento estático evita ejecutar PHP de forma anidada desde un filtro del cuerpo, un comportamiento problemático [registrado por PHP](https://bugs.php.net/bug.php?id=69322).
 
-La demo tiene una réplica. No incluye autenticación, rate limit global ni idempotencia persistida: son ampliaciones distintas, no garantías que CSRF o deshabilitar un botón puedan reemplazar. Un timeout posterior a un INSERT deja un resultado incierto; se conserva el formulario y se ofrece comprobar el listado.
+La demo tiene una réplica. Incluye rate limiting por dirección de conexión y método, con contadores compartidos en MySQL. No incluye autenticación ni idempotencia persistida. Un timeout posterior a un INSERT deja un resultado incierto; se conserva el formulario y se ofrece comprobar el listado.
 
 ## Interfaz y accesibilidad
 
@@ -64,14 +64,20 @@ Estados de carga, vacío, error y guardado son distintos. La nueva tarjeta se de
 
 La revisión automatizada usa axe durante Playwright para comprobar reglas WCAG A/AA aplicables en estados inicial, de error y de éxito, además de teclado, móvil y texto ampliado. El enlace de salto tiene tabindex=0 para entrar en el orden natural incluso en el modo de WebKit que omite enlaces. Apunta a un main con tabindex=-1 para recibir foco sin añadir otro paso al recorrido normal de Tab. Axe es una dependencia de desarrollo y no añade scripts ni requests a la app publicada. No sustituye una revisión con lector de pantalla ni certifica conformidad completa.
 
-## Opciones evaluadas de actualización y capacidad
+## Actualización automática y capacidad
 
-El listado se consulta al cargar la página, paginar, reintentar un fallo y después de un alta en esa pestaña; una falla de resultado incierto también permite verificarlo mediante GET. No hay sincronización entre clientes ni sondeo periódico. La consigna exige reflejar el alta inmediatamente en la página emisora; mantener otras sesiones actualizadas sería un extra.
+El listado se consulta al cargar la página, paginar, reintentar un fallo y después de un alta; una falla de resultado incierto también permite verificarlo mediante GET. Además se actualiza al volver a una pestaña/ventana activa y cada 30 segundos activos. Activa significa documento visible y document.hasFocus() verdadero. visibilitychange y focus/blur se unifican para evitar consultas duplicadas. Al ocultar o desenfocar se cancela el temporizador; al regresar se consulta una vez y comienza un ciclo nuevo, sin recuperar intervalos perdidos.
 
-Si se incorpora ese extra, una opción acotada es consultar al volver a una pestaña y cada 30 segundos mientras esté visible, evitando solicitudes superpuestas, pausando en segundo plano y aplicando espera creciente ante fallas. Debe conservar formulario, página, foco y posición de lectura. BroadcastChannel puede avisar inmediatamente a otras pestañas del mismo navegador/origen; no comunica otros usuarios o dispositivos. SSE o WebSocket requieren evaluar conexiones persistentes y el despliegue PHP antes de elegirlos. Estas alternativas están evaluadas, no implementadas.
+Se implementa polling periódico, no long polling: cada GET termina y se programa el siguiente después de completarlo. No se inicia una consulta automática durante otro GET o un POST. Las actualizaciones conservan formulario, página, foco y desplazamiento; si la tarjeta enfocada sale de la página, se enfoca el título sin desplazar la vista. La restauración usa scroll instantáneo para evitar las animaciones de Bootstrap. El refresco automático respeta el orden real de la DB, sin mantener el alta propia fijada indefinidamente. No se añaden botones, BroadcastChannel, SSE ni WebSocket.
+
+Ante fallas de listado la espera crece de 30 a 60/120/240 segundos, con máximo de 300. Se conserva el último listado confirmado. Un 429 respeta Retry-After incluso al regresar o usar el reintento del listado; después de un GET exitoso vuelve al intervalo de 30 segundos. Un POST 429 conserva los inputs, muestra cuánto esperar y nunca se reenvía automáticamente.
 
 La fecha se guarda una sola vez como created_at DATETIME(6), en UTC, y la API devuelve su representación ISO 8601 completa. El elemento time conserva ese valor completo en datetime; el texto visible resume día y mes en hora de Uruguay. Mostrar año/hora es una decisión de presentación y no necesita otro campo almacenado.
 
-El rate limiting queda condicionado al despliegue/exposición: definir umbrales, identidad del cliente y proxy confiable, contador atómico compartido o protección en infraestructura, expiración, JSON 429 con Retry-After y pruebas de concurrencia. Protege disponibilidad y consumo bajo exceso; no aumenta capacidad de procesamiento. Una sesión o un contador en el navegador no son límites globales.
+El rate limiter permite por defecto 120 GET y 30 POST de people.php por ventana de 60 segundos, configurables mediante RATE_LIMIT_GET/POST entre 1 y 10000. Cada ventana comienza con la primera solicitud de ese cliente/método. La clave incluye APP_URL, método y REMOTE_ADDR normalizada; solo se almacena su SHA-256. No depende de cookies o sesiones. Se ignoran Forwarded/X-Forwarded-For no confiables; detrás de un proxy los clientes pueden compartir la dirección de conexión y, por tanto, la cuota. Verificar la identidad real y ajustar límites al desplegar antes de afirmar límites por usuario público.
+
+RateLimitPolicy valida configuración y RateLimiter consume el contador compartido con un upsert InnoDB atómico. LAST_INSERT_ID devuelve el incremento de esta conexión, evitando decidir con un SELECT que haya visto incrementos ajenos. Los rechazos devuelven un único JSON 429, no-store y Retry-After en segundos. Una limpieza indexada elimina hasta 100 buckets vencidos por solicitud. Los permisos adicionales de UPDATE/DELETE se limitan a la tabla de contadores; contactos conserva SELECT/INSERT. GET/POST people.php están limitados; healthcheck y renovación CSRF quedan excluidos. Una falla de MySQL impide continuar y conserva el contrato 503.
+
+El límite protege disponibilidad y consumo bajo exceso; no aumenta capacidad de procesamiento ni sustituye protección de infraestructura frente a ataques distribuidos. No se añaden Redis ni brokers. app-test usa cuotas altas para la regresión y app-rate-test cuotas pequeñas reales para comprobar HTTP/concurrencia. La expiración se verifica con tiempo inyectado en pruebas MySQL, sin esperas de un minuto.
 
 No se añade una cola: validar e insertar un registro es una operación corta y el 201 confirma persistencia. RabbitMQ exigiría broker, workers, reintentos, idempotencia y estados pendientes para un alta diferida. Una cola tendría sentido ante tareas de fondo reales, como importaciones o notificaciones, si se ampliara el alcance.
