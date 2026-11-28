@@ -21,18 +21,28 @@ final readonly class PersonController
     public function handle(string $method, Config $config): never
     {
         if ($method === 'GET') {
-            $raw = $_GET['page'] ?? '1';
-            $page = is_string($raw) && preg_match('/\A[1-9][0-9]{0,8}\z/', $raw)
-                ? (int) $raw : false;
-            if ($page === false || array_diff(array_keys($_GET), ['page']) !== []) {
-                Http::error(400, 'invalid_page', 'La página solicitada no es válida.');
-            }
-            Http::json($this->service->list($page));
+            $this->listPeople($_GET);
         }
         if ($method !== 'POST') {
             header('Allow: GET, POST');
             Http::error(405, 'method_not_allowed', 'Método no permitido.');
         }
+        $this->createPerson($config);
+    }
+
+    private function listPeople(array $query): never
+    {
+        $raw = $query['page'] ?? '1';
+        $page = is_string($raw) && preg_match('/\A[1-9][0-9]{0,8}\z/', $raw)
+            ? (int) $raw : false;
+        if ($page === false || array_diff(array_keys($query), ['page']) !== []) {
+            Http::error(400, 'invalid_page', 'La página solicitada no es válida.');
+        }
+        Http::json($this->service->list($page));
+    }
+
+    private function createPerson(Config $config): never
+    {
         Csrf::verify($config);
         try {
             $input = Http::body();

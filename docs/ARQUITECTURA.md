@@ -40,6 +40,8 @@ Se aplican separación de responsabilidades, dependencias explícitas y un Repos
 
 Se usa declare(strict_types=1), propiedades inmutables para configuración/datos y nombres que expresan intención. Bootstrap aporta grid/controles; CSS propio define la apariencia. JavaScript separa reglas puras de validación y estado/renderizado de la página.
 
+La revisión de funciones separa people-view.js (DOM, tarjetas, paginación y foco del listado) de app.js (estado y coordinación Ajax/formulario/polling). La vista recibe el estado explícito; app conserva la autoridad sobre solicitudes y sus guardas de concurrencia. GET y POST tienen funciones separadas para inicio/resultado/finalización, con destino de foco local al envío. validation.js y PersonValidator delegan las reglas con varias ramas a helpers de nombre/email; PersonController separa GET y POST. La [revisión de funciones](REVISION_FUNCIONES.md) registra también qué se conservó y por qué. No se añaden dependencias ni capas genéricas.
+
 ## Integridad y eficiencia
 
 - UNIQUE sobre email completo con ascii_general_ci impone unicidad sin mayúsculas.

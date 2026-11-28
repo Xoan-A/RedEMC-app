@@ -31,6 +31,7 @@ try {
     <link rel="stylesheet" href="/assets/css/app.css">
     <script defer src="/assets/vendor/jquery.min.js"></script>
     <script defer src="/assets/js/validation.js"></script>
+    <script defer src="/assets/js/people-view.js"></script>
     <script defer src="/assets/js/app.js"></script>
 </head>
 <body>

@@ -77,6 +77,9 @@ test('consulta cada 30 segundos activos, pausa oculta o sin foco y actualiza una
 
 test('actualizar conserva página dos, formulario, foco y desplazamiento', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
+    // Isolate polling from Bootstrap's smooth focus scrolling during setup.
+    // Native animation timing is not controlled by Playwright's paused clock.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const state = await prepare(page);
     await page.locator('#next-page').click();
     await expect(page.locator('#page-current')).toHaveText('2 / 2');

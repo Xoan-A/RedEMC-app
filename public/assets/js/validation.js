@@ -11,30 +11,39 @@
         var match = new RegExp('^(?:' + pattern + ')$', 'u').exec(value);
         return match !== null && match[0].length === value.length;
     }
+    function nameError(name, rules) {
+        if (name === '') {
+            return rules.required;
+        }
+        if (Array.from(name).length > rules.maxLength) return rules.tooLong;
+        return matches(rules.pattern, name) ? null : rules.invalid;
+    }
+
+    function emailError(email, rules) {
+        if (email === '') {
+            return rules.required;
+        }
+        if (/[^\x00-\x7F]/.test(email)) return rules.unsupported;
+        if (email.length > rules.maxLength || email.split('@')[0].length > rules.localMaxLength
+            || !matches(rules.pattern, email)) {
+            return rules.invalid;
+        }
+        return null;
+    }
+
     function validate(input, rules) {
         var name = (input.name || '').replace(/^ +| +$/g, '').normalize('NFC');
         var email = input.email || '';
         var phone = input.phone || '';
+        var errors = {
+            name: nameError(name, rules.name),
+            email: emailError(email, rules.email),
+            phone: phone !== '' && !matches(rules.phone.pattern, phone) ? rules.phone.invalid : null
+        };
         var fields = {};
-        if (name === '') {
-            fields.name = rules.name.required;
-        } else if (Array.from(name).length > rules.name.maxLength) {
-            fields.name = rules.name.tooLong;
-        } else if (!matches(rules.name.pattern, name)) {
-            fields.name = rules.name.invalid;
-        }
-        if (email === '') {
-            fields.email = rules.email.required;
-        } else if (/[^\x00-\x7F]/.test(email)) {
-            fields.email = rules.email.unsupported;
-        } else if (email.length > rules.email.maxLength
-            || email.split('@')[0].length > rules.email.localMaxLength
-            || !matches(rules.email.pattern, email)) {
-            fields.email = rules.email.invalid;
-        }
-        if (phone !== '' && !matches(rules.phone.pattern, phone)) {
-            fields.phone = rules.phone.invalid;
-        }
+        Object.keys(errors).forEach(function (field) {
+            if (errors[field] !== null) fields[field] = errors[field];
+        });
         return { fields: fields, data: { name: name, email: email, phone: phone } };
     }
     return { validate: validate };

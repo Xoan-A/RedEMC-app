@@ -1,6 +1,6 @@
 # Evidencia de verificación local
 
-Ejecuciones: **27 y 28 de noviembre de 2026**, Uruguay. Esta evidencia corresponde a ejecución local real, no a una publicación. La última regresión, tras reorganizar src/, se detalla abajo; la auditoría de dependencias, el reinicio de persistencia y la prueba de PORT corresponden a la ejecución inicial del día 27.
+Ejecuciones: **27 y 28 de noviembre de 2026**, Uruguay. Esta evidencia corresponde a ejecución local real, no a una publicación. La última regresión, tras separar funciones y renderizado, se detalla abajo; la auditoría de dependencias, el reinicio de persistencia y la prueba de PORT corresponden a la ejecución inicial del día 27.
 
 ## Entorno
 
@@ -20,10 +20,11 @@ Tras incorporar los contadores también se verificó su inicialización y sus pe
 | Verificación | Resultado | Evidencia reproducible |
 | --- | --- | --- |
 | Sintaxis PHP | Sin errores en todos los archivos PHP propios. | docker compose --profile test run --rm tests bin/lint.php |
+| Sintaxis JavaScript | app.js y people-view.js sin errores; validation.js también se carga en los tests de reglas. | node --check public/assets/js/app.js y node --check public/assets/js/people-view.js |
 | PHP/MySQL | **112 aserciones, 0 fallas.** | docker compose --profile test run --rm tests |
 | Validación JavaScript | **49 casos, 0 fallas.** | npm run test:validation |
 | Contrato HTTP y concurrencia | **17 pruebas reportadas, 0 fallas**: dos grupos y 15 subcasos. | npm run test:api |
-| Navegador | **96 casos, 0 fallas**: 32 escenarios por cada motor. | npm run test:e2e |
+| Navegador | **102 casos, 0 fallas**: 34 escenarios por cada motor. | npm run test:e2e |
 | Accesibilidad automatizada | **12 análisis axe sin violaciones detectadas**, incluidos en los seis casos de accesibilidad de la suite de navegador. | tests/e2e/accessibility.spec.cjs |
 | Assets/licencias | 4 archivos verificados por SHA-384. | npm run vendor:verify |
 | Dependencias Node | npm audit informó 0 vulnerabilidades conocidas en esta ejecución. | npm audit |
@@ -85,6 +86,10 @@ Para añadir año y hora al texto visible se ejecutaron 12 casos existentes de a
 El 28/11/2026 se reorganizó src/ con namespaces PSR-4 y se ajustaron los imports y la ruta del archivo de reglas. La primera ejecución PHP detectó un import faltante de ConflictException en PersonService; se corrigió y se reconstruyó la imagen antes de las pruebas HTTP/navegador. La regresión final pasó: lint PHP, 112 aserciones PHP/MySQL, 49 casos JS, 17 pruebas HTTP, 4 assets/licencias y 96 casos de navegador en Chromium, Firefox y WebKit, incluidos los 12 análisis axe. Se amplió el caso HTTP existente para comprobar las nuevas rutas internas, bootstrap y composer.json; todos devuelven 403/404. README sin diferencias frente a main. No se repitieron npm audit, reinicio de persistencia ni PORT=9090 en esta revisión de estructura.
 
 Se inspeccionaron capturas reales de escritorio y móvil generadas por Playwright. Reportes/capturas se conservan localmente en playwright-report/ y test-results/ y no se versionan.
+
+La revisión de funciones posterior del 28/11/2026 extrajo people-view.js y separó etapas GET/POST y validación de campos sin cambiar contratos. La primera corrida de navegador tuvo 101 éxitos y una diferencia intermitente de scroll de 2 px en Chromium. Una comparación instrumentada reprodujo la misma diferencia con el app.js anterior: scrollTo restauraba 400 y el navegador podía terminar en 398. Con movimiento reducido, seis ejecuciones por versión conservaron 400. Se aisló la preparación de ese escenario de las animaciones nativas usando reducedMotion=reduce, manteniendo la igualdad exacta y cero reintentos. Pasaron cinco repeticiones por motor (15 casos). No se cambió el CSS de producción para resolverlo.
+
+La regresión final de funciones pasó: lint PHP, comprobación de sintaxis JS, 112 aserciones PHP/MySQL, 49 casos JS, 17 pruebas HTTP, 4 assets/licencias y 102 casos de navegador, incluidos 12 análisis axe. Los seis casos nuevos corresponden a dos escenarios en tres motores: fecha de Uruguay con cambio de año desde contexto Asia/Tokyo y texto API sin interpretación HTML. No se repitieron npm audit, reinicio de persistencia ni PORT=9090 en esta etapa. La evaluación completa está en [REVISION_FUNCIONES.md](REVISION_FUNCIONES.md).
 
 ## Límites y pendientes
 

@@ -25,11 +25,7 @@ final class PersonValidator
 
     public function validate(array $input): PersonData
     {
-        foreach (['name', 'email', 'phone'] as $field) {
-            if (array_key_exists($field, $input) && !is_string($input[$field])) {
-                throw new InvalidArgumentException('Los campos deben contener texto.');
-            }
-        }
+        $this->assertStringFields($input);
         $name = $input['name'] ?? '';
         $email = $input['email'] ?? '';
         $phone = $input['phone'] ?? '';
@@ -37,30 +33,51 @@ final class PersonValidator
             throw new InvalidArgumentException('La codificación del nombre no es válida.');
         }
         $name = Normalizer::normalize(trim($name, ' '), Normalizer::FORM_C);
-        $errors = [];
-        if ($name === '') {
-            $errors['name'] = $this->rules['name']['required'];
-        } elseif (mb_strlen($name, 'UTF-8') > $this->rules['name']['maxLength']) {
-            $errors['name'] = $this->rules['name']['tooLong'];
-        } elseif (!$this->matches('name', $name)) {
-            $errors['name'] = $this->rules['name']['invalid'];
-        }
-        if ($email === '') {
-            $errors['email'] = $this->rules['email']['required'];
-        } elseif (preg_match('/[^\x00-\x7F]/', $email)) {
-            $errors['email'] = $this->rules['email']['unsupported'];
-        } elseif (strlen($email) > $this->rules['email']['maxLength']
-            || strlen(explode('@', $email, 2)[0]) > $this->rules['email']['localMaxLength']
-            || !$this->matches('email', $email)) {
-            $errors['email'] = $this->rules['email']['invalid'];
-        }
-        if ($phone !== '' && !$this->matches('phone', $phone)) {
-            $errors['phone'] = $this->rules['phone']['invalid'];
-        }
+        $errors = array_filter([
+            'name' => $this->nameError($name),
+            'email' => $this->emailError($email),
+            'phone' => $phone !== '' && !$this->matches('phone', $phone) ? $this->rules['phone']['invalid'] : null,
+        ], static fn (?string $error): bool => $error !== null);
         if ($errors !== []) {
             throw new ValidationException($errors);
         }
         return new PersonData($name, $email, $phone === '' ? null : $phone);
+    }
+
+    private function assertStringFields(array $input): void
+    {
+        foreach (['name', 'email', 'phone'] as $field) {
+            if (array_key_exists($field, $input) && !is_string($input[$field])) {
+                throw new InvalidArgumentException('Los campos deben contener texto.');
+            }
+        }
+    }
+
+    private function nameError(string $name): ?string
+    {
+        if ($name === '') {
+            return $this->rules['name']['required'];
+        }
+        if (mb_strlen($name, 'UTF-8') > $this->rules['name']['maxLength']) {
+            return $this->rules['name']['tooLong'];
+        }
+        return $this->matches('name', $name) ? null : $this->rules['name']['invalid'];
+    }
+
+    private function emailError(string $email): ?string
+    {
+        if ($email === '') {
+            return $this->rules['email']['required'];
+        }
+        if (preg_match('/[^\x00-\x7F]/', $email)) {
+            return $this->rules['email']['unsupported'];
+        }
+        if (strlen($email) > $this->rules['email']['maxLength']
+            || strlen(explode('@', $email, 2)[0]) > $this->rules['email']['localMaxLength']
+            || !$this->matches('email', $email)) {
+            return $this->rules['email']['invalid'];
+        }
+        return null;
     }
 
     private function matches(string $field, string $value): bool
