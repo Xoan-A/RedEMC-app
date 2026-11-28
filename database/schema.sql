@@ -9,3 +9,11 @@ CREATE TABLE IF NOT EXISTS people (
     UNIQUE KEY uq_people_phone (phone),
     KEY idx_people_created_id (created_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+    bucket CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    hits SMALLINT UNSIGNED NOT NULL,
+    reset_at BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (bucket),
+    KEY idx_rate_limits_reset (reset_at)
+) ENGINE=InnoDB;

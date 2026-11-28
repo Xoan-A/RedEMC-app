@@ -27,6 +27,8 @@ services:
       DB_DATABASE: redemc
       DB_USERNAME: redemc
       DB_PASSWORD: $DB_PASSWORD
+      RATE_LIMIT_GET: ${RATE_LIMIT_GET:-120}
+      RATE_LIMIT_POST: ${RATE_LIMIT_POST:-30}
     ports:
       - "127.0.0.1:$APP_PORT:8080"
     depends_on:
@@ -45,8 +47,26 @@ services:
       APP_ENV: test
       APP_URL: http://localhost:$TEST_PORT
       DB_DATABASE: redemc_test
+      RATE_LIMIT_GET: 10000
+      RATE_LIMIT_POST: 10000
     ports:
       - "127.0.0.1:$TEST_PORT:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck: *app-healthcheck
+  app-rate-test:
+    profiles: [test]
+    image: redemc-app:local
+    environment:
+      <<: *app-environment
+      APP_ENV: test
+      APP_URL: http://localhost:${RATE_TEST_PORT:-8082}
+      DB_DATABASE: redemc_test
+      RATE_LIMIT_GET: 6
+      RATE_LIMIT_POST: 3
+    ports:
+      - "127.0.0.1:${RATE_TEST_PORT:-8082}:8080"
     depends_on:
       db:
         condition: service_healthy

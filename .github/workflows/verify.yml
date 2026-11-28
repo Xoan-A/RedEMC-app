@@ -31,7 +31,7 @@ jobs:
           docker compose --profile test run --rm tests bin/lint.php
           docker compose --profile test run --rm tests
           docker compose --profile test run --rm --no-deps -e PORT=9090 --entrypoint /bin/sh tests /workspace/tests/port-smoke.sh
-          docker compose --profile test up -d --wait app app-test
+          docker compose --profile test up -d --wait app app-test app-rate-test
       - name: Check HTTP contract and concurrency
         run: npm run test:api
       - name: Install browser engines

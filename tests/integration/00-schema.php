@@ -12,6 +12,7 @@ if (getenv('APP_ENV') !== 'test' || !str_ends_with($config->database, '_test')) 
 $pdo = Database::connect($config);
 $pdo->exec(file_get_contents(dirname(__DIR__, 2) . '/database/schema.sql'));
 $pdo->exec('TRUNCATE TABLE people');
+$pdo->exec('TRUNCATE TABLE rate_limits');
 $insert = $pdo->prepare('INSERT INTO people (name, email, phone) VALUES (?, ?, ?)');
 $insert->execute(['María Núñez', 'First@example.com', null]);
 $insert->execute(['José', 'second@example.com', null]);

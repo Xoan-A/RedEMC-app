@@ -12,7 +12,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     Http::error(405, 'method_not_allowed', 'Método no permitido.');
 }
 try {
-    Database::connect(Config::fromEnvironment())->query('SELECT 1 FROM people LIMIT 1');
+    $pdo = Database::connect(Config::fromEnvironment());
+    $pdo->query('SELECT 1 FROM people LIMIT 1');
+    $pdo->query('SELECT 1 FROM rate_limits LIMIT 1');
     Http::json(['status' => 'ok']);
 } catch (Throwable) {
     Http::json(['status' => 'unavailable'], 503);

@@ -9,12 +9,25 @@ use RedEMC\PersonController;
 use RedEMC\PersonRepository;
 use RedEMC\PersonService;
 use RedEMC\PersonValidator;
+use RedEMC\RateLimiter;
+use RedEMC\RateLimitPolicy;
 
 require dirname(__DIR__, 2) . '/src/bootstrap.php';
 Http::securityHeaders();
 try {
     $config = Config::fromEnvironment();
     $pdo = Database::connect($config);
+    $limit = RateLimitPolicy::fromEnvironment()->forMethod($_SERVER['REQUEST_METHOD']);
+    if ($limit !== null) {
+        // Forwarded headers are untrusted until the deployment defines its proxies.
+        $client = inet_pton($_SERVER['REMOTE_ADDR'] ?? '') ?: 'unknown';
+        $key = $config->appUrl . '|people|' . $_SERVER['REQUEST_METHOD'] . '|' . $client;
+        $retry = (new RateLimiter($pdo))->retryAfter($key, $limit);
+        if ($retry > 0) {
+            header('Retry-After: ' . $retry);
+            Http::error(429, 'rate_limited', 'Se alcanzó el límite de solicitudes. Intentá nuevamente en unos instantes.');
+        }
+    }
     $controller = new PersonController(new PersonService(new PersonValidator(), new PersonRepository($pdo)));
     $controller->handle($_SERVER['REQUEST_METHOD'], $config);
 } catch (PDOException $error) {
