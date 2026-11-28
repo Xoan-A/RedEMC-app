@@ -12,6 +12,10 @@
     var pinned = null;
     var reviewedFields = {};
     var validationFeedback = false;
+    var refreshTimer = null;
+    var refreshDelay = 30000;
+    var refreshBlockedUntil = 0;
+    var pageActive = isPageActive();
     var token = $('meta[name="csrf-token"]').attr('content');
     var dateFormatter = new Intl.DateTimeFormat('es-UY', {
         day: '2-digit', month: 'short', timeZone: 'America/Montevideo'
@@ -40,8 +44,9 @@
                 .map(function (part) { return Array.from(part)[0]; }).join('').toLocaleUpperCase('es');
             var card = $('<div>').addClass('person-card').attr('role', 'listitem').attr('data-id', person.id);
             var nameId = 'person-name-' + person.id;
-            if (pinned && person.id === pinned.id) {
-                card.addClass('is-new').attr('tabindex', '-1').attr('aria-labelledby', nameId);
+            if (pinned && person.id === pinned.id) card.addClass('is-new');
+            if ((pinned && person.id === pinned.id) || person.id === focusedId) {
+                card.attr('tabindex', '-1').attr('aria-labelledby', nameId);
             }
             $('<span>').addClass('person-avatar').attr('aria-hidden', 'true').text(initials).appendTo(card);
             var details = $('<div>').addClass('person-details').appendTo(card);
@@ -62,7 +67,9 @@
         controls();
         // Replacing a focused card must not lose focus or scroll again.
         // If the user moved elsewhere while the GET was pending, leave focus there.
-        if (focusedId) focusPerson(focusedId, true);
+        if (focusedId && !focusPerson(focusedId, true)) {
+            $('#list-title').attr('tabindex', '-1')[0].focus({ preventScroll: true });
+        }
     }
 
     function focusPerson(id, preventScroll) {
@@ -70,9 +77,47 @@
             return $(this).attr('data-id') === id;
         })[0];
         if (card) card.focus({ preventScroll: preventScroll });
+        return Boolean(card);
     }
 
-    function listPage(target, keepPinned) {
+    function isPageActive() {
+        return !document.hidden && document.hasFocus();
+    }
+
+    function retrySeconds(xhr) {
+        var value = Number(xhr.getResponseHeader('Retry-After'));
+        return Number.isFinite(value) && value > 0 ? Math.ceil(value) : 60;
+    }
+
+    function scheduleRefresh() {
+        window.clearTimeout(refreshTimer);
+        refreshTimer = null;
+        if (!isPageActive()) return;
+        var delay = Math.max(refreshDelay, refreshBlockedUntil - Date.now());
+        refreshTimer = window.setTimeout(refreshList, delay);
+    }
+
+    function refreshList() {
+        if (!isPageActive()) return;
+        if (loading || saving || Date.now() < refreshBlockedUntil) {
+            scheduleRefresh();
+            return;
+        }
+        listPage(page, false, true);
+    }
+
+    function activityChanged() {
+        var active = isPageActive();
+        if (active === pageActive) return;
+        pageActive = active;
+        window.clearTimeout(refreshTimer);
+        refreshTimer = null;
+        if (active) refreshList();
+    }
+
+    function listPage(target, keepPinned, background) {
+        window.clearTimeout(refreshTimer);
+        refreshTimer = null;
         requestNumber += 1;
         var current = requestNumber;
         if (activeRequest) activeRequest.abort();
@@ -80,12 +125,14 @@
         loading = true;
         $('#people-list').attr('aria-busy', 'true');
         $('#empty-state, #retry-area').prop('hidden', true);
-        $('#list-message').removeClass('is-error').text('Cargando personas…');
+        if (!background) $('#list-message').removeClass('is-error').text('Cargando personas…');
         controls();
         activeRequest = $.ajax({
             url: '/api/people.php', data: { page: target }, dataType: 'json', timeout: 15000
         }).done(function (response) {
             if (current !== requestNumber) return;
+            refreshDelay = 30000;
+            refreshBlockedUntil = 0;
             people = response.data;
             page = response.pagination.page;
             pages = response.pagination.total_pages;
@@ -93,10 +140,16 @@
             if (keepPinned && pinned) {
                 people = [pinned].concat(people.filter(function (person) { return person.id !== pinned.id; })).slice(0, 8);
             }
-            $('#list-message').text('');
+            $('#list-message').removeClass('is-error').text('');
         }).fail(function (xhr, reason) {
             if (current !== requestNumber || reason === 'abort') return;
-            $('#list-message').addClass('is-error').text('No se pudo cargar el listado. Intentá nuevamente.');
+            refreshDelay = Math.min(refreshDelay * 2, 300000);
+            if (xhr.status === 429) {
+                refreshBlockedUntil = Date.now() + retrySeconds(xhr) * 1000;
+            }
+            $('#list-message').addClass('is-error').text(xhr.status === 429
+                ? 'Se alcanzó el límite de consultas. El listado se actualizará cuando se pueda volver a consultar.'
+                : 'No se pudo cargar el listado. Intentá nuevamente.');
             $('#retry-area').prop('hidden', false);
             // Keep the last confirmed data; a failed request is never an empty list.
         }).always(function () {
@@ -104,8 +157,11 @@
             loading = false;
             activeRequest = null;
             $('#people-list').attr('aria-busy', 'false');
+            var position = background ? { x: window.scrollX, y: window.scrollY } : null;
             render();
+            if (position) window.scrollTo({ left: position.x, top: position.y, behavior: 'instant' });
             if ($('#retry-area').prop('hidden') === false) $('#empty-state').prop('hidden', true);
+            scheduleRefresh();
         });
     }
 
@@ -232,6 +288,9 @@
                 });
             } else if (xhr.status === 413) {
                 status(error ? error.message : 'La solicitud supera el tamaño permitido.', 'error');
+            } else if (xhr.status === 429) {
+                status('Se alcanzó el límite de envíos. Esperá ' + retrySeconds(xhr)
+                    + ' segundos antes de intentar nuevamente. Tus datos se conservaron.', 'error');
             } else if (reason === 'timeout' || xhr.status === 0 || xhr.status >= 500 || !error) {
                 status('No pudimos confirmar el guardado. Tus datos se conservaron. Revisá el listado antes de volver a enviar.', 'warning');
                 listPage(1, false);
@@ -246,6 +305,7 @@
             } else if (focusAfterSave && focusAfterSave.field) {
                 document.getElementById(focusAfterSave.field).focus();
             }
+            scheduleRefresh();
         });
     });
     $('#person-form input').on('input', function () {
@@ -259,7 +319,17 @@
     $('#next-page').on('click', function () { if (!loading && page < pages) listPage(page + 1, false); });
     $('#retry-button').on('click', function () {
         if (rules === null) loadRules();
-        listPage(page, true);
+        if (Date.now() >= refreshBlockedUntil) listPage(page, true);
+    });
+    document.addEventListener('visibilitychange', activityChanged);
+    window.addEventListener('focus', activityChanged);
+    window.addEventListener('blur', activityChanged);
+    window.addEventListener('pagehide', function () { window.clearTimeout(refreshTimer); });
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            pageActive = false;
+            activityChanged();
+        }
     });
     loadRules();
     listPage(1, false);
