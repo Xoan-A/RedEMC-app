@@ -10,6 +10,8 @@
     var total = 0;
     var people = [];
     var pinned = null;
+    var reviewedFields = {};
+    var validationFeedback = false;
     var token = $('meta[name="csrf-token"]').attr('content');
     var dateFormatter = new Intl.DateTimeFormat('es-UY', {
         day: '2-digit', month: 'short', timeZone: 'America/Montevideo'
@@ -108,21 +110,60 @@
     }
 
     function clearErrors() {
+        reviewedFields = {};
+        validationFeedback = false;
         ['name', 'email', 'phone'].forEach(function (field) {
-            $('#' + field).removeClass('is-invalid').removeAttr('aria-invalid');
-            $('#' + field + '-error').text('');
+            fieldError(field, null);
         });
     }
 
-    function fieldErrors(fields) {
+    function fieldError(field, message) {
+        var input = $('#' + field).toggleClass('is-invalid', Boolean(message));
+        if (message) input.attr('aria-invalid', 'true');
+        else input.removeAttr('aria-invalid');
+        $('#' + field + '-error').text(message || '');
+    }
+
+    function validateForm() {
+        return window.PersonValidation.validate({
+            name: $('#name').val(), email: $('#email').val(), phone: $('#phone').val()
+        }, rules);
+    }
+
+    function feedbackValue(field, value) {
+        return field === 'email' ? value.toLowerCase() : value;
+    }
+
+    function fieldErrors(fields, rejectedData) {
         var first = null;
+        validationFeedback = true;
         ['name', 'email', 'phone'].forEach(function (field) {
             if (!fields[field]) return;
-            $('#' + field).addClass('is-invalid').attr('aria-invalid', 'true');
-            $('#' + field + '-error').text(fields[field]);
+            reviewedFields[field] = {
+                serverMessage: rejectedData ? fields[field] : null,
+                rejectedValue: rejectedData ? feedbackValue(field, rejectedData[field]) : null
+            };
+            fieldError(field, fields[field]);
             if (first === null) first = field;
         });
         return first;
+    }
+
+    function reviewField(field) {
+        var previous = reviewedFields[field];
+        if (!previous || rules === null || saving) return;
+        var result = validateForm();
+        var message = result.fields[field];
+        // Format validation cannot confirm uniqueness. Keep the server's rejection
+        // for the same normalized value, including email changes of casing only.
+        if (!message && previous.rejectedValue === feedbackValue(field, result.data[field])) {
+            message = previous.serverMessage;
+        }
+        fieldError(field, message);
+        if (validationFeedback) {
+            var hasErrors = $('#person-form .is-invalid').length > 0;
+            status(hasErrors ? 'Revisá los campos indicados para agregar la persona.' : '', hasErrors ? 'error' : null);
+        }
     }
 
     function renewToken() {
@@ -147,9 +188,7 @@
         if (saving || rules === null) return;
         clearErrors();
         status('');
-        var result = window.PersonValidation.validate({
-            name: $('#name').val(), email: $('#email').val(), phone: $('#phone').val()
-        }, rules);
+        var result = validateForm();
         if (Object.keys(result.fields).length > 0) {
             var invalidField = fieldErrors(result.fields);
             if (invalidField) document.getElementById(invalidField).focus();
@@ -182,7 +221,7 @@
         }).fail(function (xhr, reason) {
             var error = xhr.responseJSON && xhr.responseJSON.error;
             if (xhr.status === 409 || xhr.status === 422) {
-                focusAfterSave = { field: fieldErrors(error ? error.fields : {}) };
+                focusAfterSave = { field: fieldErrors(error ? error.fields : {}, result.data) };
                 status(error ? error.message : 'Revisá los campos indicados.', 'error');
             } else if (xhr.status === 403) {
                 status('Estamos actualizando la sesión. Tus datos se conservaron.', 'warning');
@@ -208,6 +247,13 @@
                 document.getElementById(focusAfterSave.field).focus();
             }
         });
+    });
+    $('#person-form input').on('input', function () {
+        // Correct existing feedback while typing; avoid showing fresh errors
+        // on every keystroke once a field has been corrected.
+        if ($(this).hasClass('is-invalid')) reviewField(this.name);
+    }).on('blur', function () {
+        reviewField(this.name);
     });
     $('#previous-page').on('click', function () { if (!loading && page > 1) listPage(page - 1, false); });
     $('#next-page').on('click', function () { if (!loading && page < pages) listPage(page + 1, false); });
