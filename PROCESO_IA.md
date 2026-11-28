@@ -1,27 +1,29 @@
 # Proceso de uso de IA
 
-Estado: registro del trabajo local. La publicación, la prueba desde un dominio público y la revisión personal del postulante están pendientes.
+Boceto para revisar antes de la entrega. El despliegue publico todavia esta pendiente.
 
-Se utilizó el asistente de IA de esta sesión para interpretar la consigna, investigar fuentes públicas, discutir alcance, implementar PHP/JavaScript/CSS, configurar Docker y escribir/ejecutar pruebas. La IA utilizó terminal, navegación web y la guía de Sites para implementación/revisión local. No se utilizaron imágenes generadas ni otros asistentes declarados sin haberlos usado.
+## Herramienta y uso
 
-## Prompts clave
+Use Codex 6.1 Sol desde VS Code para analizar la consigna, armar el plan y los archivos de requerimientos y decisiones. Tambien lo use para implementar, revisar el codigo, configurar Docker y preparar y ejecutar pruebas. Fui ajustando las propuestas para mantener el alcance y entender el motivo de cada decision.
 
-Extractos literales de instrucciones reales del usuario:
+## Prompts que me sirvieron
 
-1. “Crea un plan detallado de como implementar la siguiente consigna”.
-2. “evalua si realmente es posible implementar todo para aceptar tildes o mas caracteres sin sobrecomplicar algo simple y si esta decision realmente aporta al producto que piden”.
-3. “ok por ahora implementa todo paso a paso asumiendo ascii”.
+Estos son resumenes adaptados de los pedidos que hice, no copias literales:
 
-La instrucción de implementación también exigió pruebas, principios/patrones y commits semánticos en develop. Después se indicó mantener el README sin cambios posteriores al primer commit; por eso la documentación detallada está en docs/.
+1. "Crea un plan detallado para implementar la consigna. Diferencia lo obligatorio, los extras que aportan valor y lo que se puede dejar afuera. Crea archivos de plan y requerimientos, explicando por que incluir cada extra, y registra las decisiones tomadas y pendientes."
 
-## Propuesta corregida y motivo
+2. "Evalua todas las funciones, especialmente las de [app.js](public/assets/js/app.js). Revisa si conviene refactorizar o extraer subfunciones teniendo en cuenta responsabilidad unica, separacion de responsabilidades y evitar duplicacion. Aplica los cambios que simplifiquen el codigo y verifica con pruebas que no cambie el comportamiento."
 
-La IA recomendó inicialmente priorizar emails internacionales. Al revisar el costo real se corrigió esa recomendación: no basta con aceptar tildes en la regex; hay que coordinar la validación del input, la comparación de dominios y la unicidad. Para el alcance de esta prueba no había una necesidad de producto demostrada que justificara priorizarlo. El usuario decidió asumir ASCII por ahora, conservando símbolos tradicionales válidos como + y apóstrofe. El nombre sí admite tildes y ñ.
+3. "Implementa paso a paso usando ASCII para los emails. Toma como referencia los requerimientos, el plan y las decisiones registradas en los archivos .md. Prioriza prolijidad, escalabilidad, eficiencia y seguridad. Proba cada parte antes darla por completada y actualiza las decisiones cuando se defina algo nuevo."
 
-Las pruebas también detectaron un desborde a 320 px con texto al 200%; se corrigió el layout flexible y se verificó nuevamente. Una primera ejecución adicional coincidió por error con la recreación de contenedores: el orden de verificación se corrigió para probar sobre un entorno estable.
+## Algo que corregi o deje afuera
 
-## Aprendizaje técnico del trabajo
+La IA propuso priorizar emails internacionales. Pedi revisar su aporte y decidi usar ASCII por ahora, evitando ampliar la validacion, normalizacion y unicidad, para este sistema no parecía tener sentido enfocarme en aceptar todo tipo de mail existente. Los nombres mantienen tildes y "ñ", como pide la consigna.
 
-Una consulta previa de duplicados no garantiza unicidad frente a dos solicitudes simultáneas: la restricción UNIQUE de MySQL es la autoridad final. Guardar el teléfono ausente como NULL permite varios contactos sin teléfono, manteniendo unicidad para los informados. También se distinguió un INSERT fallido de una respuesta perdida después de guardar: la interfaz conserva datos y evita confirmar algo incierto.
+Tambien deje afuera un codigo QR para acceder a la demo, porque no mejora el ingreso ni el listado. Evalue usar colas, pero preferi mantener el alta sincrona: primero se guarda en MySQL y despues se confirma el resultado. Una cola agregaria estados pendientes, reintentos y mantenimiento. Tendria sentido para tareas futuras como notificaciones, sin demorar el guardado principal.
 
-Antes de entregar, el postulante debe revisar este registro y expresar con sus palabras su aprendizaje personal. Los resultados y límites de pruebas están en docs/VERIFICACION.md; no se presenta WebKit como Safari real ni la configuración preparada como un despliegue ya realizado.
+## Lo que aprendi
+
+Me sirvio organizar los requerimientos, el plan y las decisiones en archivos .md, y marcar referencias entre ellos y el codigo. Eso permite dar contexto a los agentes y orientar el trabajo sin repetir todo en cada prompt. Tambien es necesario mantener esos archivos actualizados y diferenciar lo que se propuso, lo que se implemento y lo que realmente se probo.
+
+Por mas simple que sea un sistema, se pueden aplicar medidas de seguridad y dejar el codigo preparado para extenderlo y crecer. Pero cada medida tiene un costo en tiempo, pruebas, recursos y mantenimiento. Aprendi a evaluar si ese costo se justifica para el problema, en vez de agregar herramientas o infraestructura solo porque estan disponibles.

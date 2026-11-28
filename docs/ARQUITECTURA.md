@@ -40,7 +40,7 @@ Se aplican separación de responsabilidades, dependencias explícitas y un Repos
 
 Se usa declare(strict_types=1), propiedades inmutables para configuración/datos y nombres que expresan intención. Bootstrap aporta grid/controles; CSS propio define la apariencia. JavaScript separa reglas puras de validación y estado/renderizado de la página.
 
-La revisión de funciones separa people-view.js (DOM, tarjetas, paginación y foco del listado) de app.js (estado y coordinación Ajax/formulario/polling). La vista recibe el estado explícito; app conserva la autoridad sobre solicitudes y sus guardas de concurrencia. GET y POST tienen funciones separadas para inicio/resultado/finalización, con destino de foco local al envío. validation.js y PersonValidator delegan las reglas con varias ramas a helpers de nombre/email; PersonController separa GET y POST. La [revisión de funciones](REVISION_FUNCIONES.md) registra también qué se conservó y por qué. No se añaden dependencias ni capas genéricas.
+people-view.js concentra DOM, tarjetas, paginación y foco del listado; app.js mantiene estado y coordinación Ajax/formulario/polling. La vista recibe el estado explícito; app conserva la autoridad sobre solicitudes y sus guardas de concurrencia. GET y POST tienen funciones separadas para inicio/resultado/finalización, con destino de foco local al envío. validation.js y PersonValidator delegan las reglas con varias ramas a helpers de nombre/email; PersonController separa GET y POST. Las [reglas de revisión de funciones](REVISION_FUNCIONES.md) guían futuras modificaciones. No se añaden dependencias ni capas genéricas.
 
 ## Integridad y eficiencia
 
@@ -110,3 +110,17 @@ RateLimitPolicy valida configuración y RateLimiter consume el contador comparti
 El límite protege disponibilidad y consumo bajo exceso; no aumenta capacidad de procesamiento ni sustituye protección de infraestructura frente a ataques distribuidos. No se añaden Redis ni brokers. app-test usa cuotas altas para la regresión y app-rate-test cuotas pequeñas reales para comprobar HTTP/concurrencia. La expiración se verifica con tiempo inyectado en pruebas MySQL, sin esperas de un minuto.
 
 No se añade una cola: validar e insertar un registro es una operación corta y el 201 confirma persistencia. RabbitMQ exigiría broker, workers, reintentos, idempotencia y estados pendientes para un alta diferida. Una cola tendría sentido ante tareas de fondo reales, como importaciones o notificaciones, si se ampliara el alcance.
+
+## Escalabilidad futura con multiples copias
+
+La configuracion inicial usa una copia de PHP/Apache. Si las mediciones justifican escalar, se pueden poner dos o mas copias detras de un load balancer y conservar MySQL compartida. El proceso requiere estos cambios:
+
+1. Medir latencia, errores, CPU/RAM y conexiones/consultas MySQL para identificar si el limite esta en PHP o en la base. No asumir que dos copias duplican la capacidad.
+2. Reemplazar las sesiones locales usadas por Csrf por un almacenamiento compartido, con un manejador probado de MySQL o Redis. Resolver expiracion, limpieza y concurrencia; conservar cookies seguras y validacion de tokens. El formulario servido por A debe poder enviarse a B sin perder la sesion.
+3. Incorporar un load balancer con un unico origen HTTPS y healthcheck de cada copia. En Compose, eliminar el mapeo fijo del puerto del host en las replicas y publicar solo el balanceador. En hosting, usar su balanceo de replicas si esta disponible.
+4. Configurar la misma imagen, APP_URL, base de datos y politica de cuotas en todas las copias. Mantener datos fuera del disco local; aplicar las migraciones como paso controlado, no en cada arranque.
+5. Revisar la IP recibida detras del proxy y configurar explicitamente su confianza antes de interpretar cuotas por cliente. El limiter MySQL puede compartir contadores entre copias si la clave de cliente y APP_URL son coherentes; no confiar en cabeceras reenviadas arbitrarias.
+6. Ajustar procesos/conexiones de PHP y recursos de MySQL al conjunto de replicas. Evitar saturar la DB con mas conexiones, polling o escrituras de contadores. Mantener el alta sincrona: confirmar solo despues de persistir.
+7. Probar con el balanceador real: token creado en A y usado en B, duplicados simultaneos, cuota compartida, caida/reinicio de una copia y visibilidad del alta. Comparar las mediciones con una sola copia antes de adoptar la configuracion.
+
+Las sesiones deben compartirse sin depender de afinidad a una replica. Consultar las restricciones del proveedor sobre [balanceo y sticky sessions](https://docs.railway.com/deployments/scaling) y [volumenes con replicas](https://docs.railway.com/volumes/reference). Dos backends no dan por si solos alta disponibilidad de MySQL ni tolerancia a la caida del host si comparten maquina. Esta ampliacion es una posibilidad futura; no esta implementada.
