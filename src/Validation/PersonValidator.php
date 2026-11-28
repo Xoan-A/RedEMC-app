@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace RedEMC;
+namespace RedEMC\Validation;
 
 use InvalidArgumentException;
 use Normalizer;
+use RedEMC\Data\PersonData;
+use RedEMC\Exception\ValidationException;
 
 final class PersonValidator
 {
@@ -14,7 +16,7 @@ final class PersonValidator
     public function __construct()
     {
         $this->rules = json_decode(
-            file_get_contents(dirname(__DIR__) . '/public/assets/validation-rules.json'),
+            file_get_contents(dirname(__DIR__, 2) . '/public/assets/validation-rules.json'),
             true,
             32,
             JSON_THROW_ON_ERROR,

@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use RedEMC\Config;
+use RedEMC\Controller\PersonController;
 use RedEMC\Database;
 use RedEMC\Http;
-use RedEMC\PersonController;
-use RedEMC\PersonRepository;
-use RedEMC\PersonService;
-use RedEMC\PersonValidator;
-use RedEMC\RateLimiter;
-use RedEMC\RateLimitPolicy;
+use RedEMC\Repository\PersonRepository;
+use RedEMC\Security\RateLimiter;
+use RedEMC\Security\RateLimitPolicy;
+use RedEMC\Service\PersonService;
+use RedEMC\Validation\PersonValidator;
 
 require dirname(__DIR__, 2) . '/src/bootstrap.php';
 Http::securityHeaders();

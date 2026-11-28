@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use RedEMC\RateLimitPolicy;
+use RedEMC\Security\RateLimitPolicy;
 
 $originalReads = getenv('RATE_LIMIT_GET');
 $originalWrites = getenv('RATE_LIMIT_POST');

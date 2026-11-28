@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace RedEMC;
+namespace RedEMC\Data;
 
 final readonly class PersonData
 {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use RedEMC\ConflictException;
-use RedEMC\PersonData;
-use RedEMC\PersonRepository;
-use RedEMC\PersonService;
-use RedEMC\PersonValidator;
+use RedEMC\Data\PersonData;
+use RedEMC\Exception\ConflictException;
+use RedEMC\Repository\PersonRepository;
+use RedEMC\Service\PersonService;
+use RedEMC\Validation\PersonValidator;
 
 // 00-schema.php establishes the isolated database and leaves it empty.
 $repository = new PersonRepository($pdo);

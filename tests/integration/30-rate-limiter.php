@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use RedEMC\RateLimiter;
+use RedEMC\Security\RateLimiter;
 
 $limiter = new RateLimiter($runtime);
 $pdo->exec('TRUNCATE TABLE rate_limits');

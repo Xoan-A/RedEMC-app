@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use RedEMC\Config;
-use RedEMC\Csrf;
 use RedEMC\Http;
+use RedEMC\Security\Csrf;
 
 require dirname(__DIR__, 2) . '/src/bootstrap.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {

@@ -2,9 +2,15 @@
 
 declare(strict_types=1);
 
-namespace RedEMC;
+namespace RedEMC\Controller;
 
 use InvalidArgumentException;
+use RedEMC\Config;
+use RedEMC\Exception\ConflictException;
+use RedEMC\Exception\ValidationException;
+use RedEMC\Http;
+use RedEMC\Security\Csrf;
+use RedEMC\Service\PersonService;
 
 final readonly class PersonController
 {

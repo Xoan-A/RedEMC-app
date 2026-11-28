@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace RedEMC;
+namespace RedEMC\Repository;
+
+use RedEMC\Data\PersonData;
 
 interface PersonStore
 {

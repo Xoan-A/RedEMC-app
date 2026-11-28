@@ -151,7 +151,11 @@ test('HTTP contract, pagination, concurrency and security', async (t) => {
         assert.equal(JSON.parse(response.body).error.code, 'payload_too_large');
     });
     await t.test('private files cannot be fetched', async () => {
-        for (const resource of ['/.env', '/.git/config', '/database/schema.sql', '/src/Config.php', '/bin/migrate.php']) {
+        for (const resource of [
+            '/.env', '/.git/config', '/database/schema.sql', '/composer.json',
+            '/src/Config.php', '/src/bootstrap.php', '/src/Repository/PersonRepository.php',
+            '/src/Security/Csrf.php', '/bin/migrate.php'
+        ]) {
             const response = await fetch(base + resource);
             assert.ok([403, 404].includes(response.status), resource);
         }

@@ -1,5 +1,32 @@
 # Arquitectura y criterios de implementación
 
+## Estructura y raíz pública
+
+Apache configura DocumentRoot en public/, nunca en la raíz del repositorio. public/index.php entrega la página; public/api/people.php, csrf.php y health.php son puntos de entrada HTTP. public/assets/ contiene los recursos que descarga el navegador. src/, database/, bin/, pruebas y configuración del proyecto quedan fuera de esa raíz.
+
+Mantener puntos de entrada PHP dentro de public/ es correcto: deben ser accesibles por HTTP para ejecutar la API, mientras las clases reutilizables permanecen en src/. Los scripts públicos cargan bootstrap, componen dependencias y delegan las operaciones; no contienen el SQL ni las reglas de validación. Los secretos se obtienen del entorno. Estar fuera de DocumentRoot impide el acceso directo por URL con esta configuración; no sustituye los demás controles de seguridad.
+
+La separación coincide con la [raíz pública documentada por Symfony](https://symfony.com/doc/current/setup/web_server_configuration.html). El [front controller descrito por Slim](https://www.slimframework.com/docs/v4/start/web-servers.html) centraliza solicitudes en un único index.php y resulta útil cuando crecen rutas y controles comunes. Para los tres endpoints actuales se mantienen entradas explícitas y URLs existentes: no se añade un router ni se presenta esta decisión como una exigencia universal.
+
+~~~text
+src/
+├── Controller/  PersonController
+├── Service/     PersonService
+├── Repository/  PersonStore, PersonRepository
+├── Validation/  PersonValidator
+├── Data/        PersonData
+├── Exception/   ValidationException, ConflictException
+├── Security/    Csrf, RateLimiter, RateLimitPolicy
+├── Config.php
+├── Database.php
+├── Http.php
+└── bootstrap.php
+~~~
+
+Cada subcarpeta corresponde a su namespace: RedEMC\Repository\PersonRepository se carga desde src/Repository/PersonRepository.php. La configuración RedEMC\ → src/ de Composer y el cargador local ya permiten esa correspondencia según [PSR-4](https://www.php-fig.org/psr/psr-4/); no requieren aliases ni clases puente. Se actualizan imports en endpoints y pruebas. PersonValidator resuelve las reglas compartidas desde la raíz del proyecto, ajustando la profundidad de su nueva ubicación.
+
+Las carpetas organizan responsabilidades existentes, sin añadir capas ni cambiar comportamiento. No se introduce Domain: esta aplicación tiene dos operaciones y un DTO inmutable, sin un modelo de negocio complejo que justifique esa división. Config, Database y Http permanecen en la raíz de src/ como utilidades compartidas pequeñas. PersonStore se agrupa con su implementación en Repository/; el servicio sigue dependiendo de la interfaz, no de PDO.
+
 ## Responsabilidades y patrones
 
 - **PersonValidator:** valida/normaliza las entradas y produce PersonData, un objeto inmutable. Usa reglas compartidas con JS; el servidor siempre valida.

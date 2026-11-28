@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-namespace RedEMC;
+namespace RedEMC\Repository;
 
 use DateTimeImmutable;
 use DateTimeZone;
 use PDO;
 use PDOException;
+use RedEMC\Data\PersonData;
+use RedEMC\Exception\ConflictException;
 use RuntimeException;
 
 final readonly class PersonRepository implements PersonStore

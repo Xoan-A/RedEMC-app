@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use RedEMC\PersonValidator;
-use RedEMC\ValidationException;
+use RedEMC\Exception\ValidationException;
+use RedEMC\Validation\PersonValidator;
 
 $validator = new PersonValidator();
 $fixtures = json_decode(file_get_contents(__DIR__ . '/../fixtures/validation.json'), true, 32, JSON_THROW_ON_ERROR);

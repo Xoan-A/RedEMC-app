@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace RedEMC;
+namespace RedEMC\Security;
 
 use InvalidArgumentException;
 use PDO;

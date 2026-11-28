@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
-namespace RedEMC;
+namespace RedEMC\Service;
+
+use RedEMC\Exception\ConflictException;
+use RedEMC\Repository\PersonStore;
+use RedEMC\Validation\PersonValidator;
 
 final readonly class PersonService
 {

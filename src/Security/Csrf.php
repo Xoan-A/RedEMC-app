@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
-namespace RedEMC;
+namespace RedEMC\Security;
+
+use RedEMC\Config;
+use RedEMC\Http;
 
 final class Csrf
 {
