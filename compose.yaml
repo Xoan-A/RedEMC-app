@@ -1,0 +1,93 @@
+name: redemc
+services:
+  db:
+    image: mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    environment:
+      MYSQL_DATABASE: redemc
+      MYSQL_USER: redemc
+      MYSQL_PASSWORD: $DB_PASSWORD
+      MYSQL_ROOT_PASSWORD: $MYSQL_ROOT_PASSWORD
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./docker/20-permissions.sql:/docker-entrypoint-initdb.d/20-permissions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql --protocol=TCP -h127.0.0.1 -uroot -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  app:
+    build: .
+    image: redemc-app:local
+    environment: &app-environment
+      APP_ENV: production
+      APP_URL: http://localhost:$APP_PORT
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: redemc
+      DB_USERNAME: redemc
+      DB_PASSWORD: $DB_PASSWORD
+      RATE_LIMIT_GET: ${RATE_LIMIT_GET:-120}
+      RATE_LIMIT_POST: ${RATE_LIMIT_POST:-30}
+    ports:
+      - "127.0.0.1:$APP_PORT:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck: &app-healthcheck
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:' . getenv('PORT') . '/api/health.php') === false ? 1 : 0);"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app-test:
+    profiles: [test]
+    image: redemc-app:local
+    environment:
+      <<: *app-environment
+      APP_ENV: test
+      APP_URL: http://localhost:$TEST_PORT
+      DB_DATABASE: redemc_test
+      RATE_LIMIT_GET: 10000
+      RATE_LIMIT_POST: 10000
+    ports:
+      - "127.0.0.1:$TEST_PORT:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck: *app-healthcheck
+  app-rate-test:
+    profiles: [test]
+    image: redemc-app:local
+    environment:
+      <<: *app-environment
+      APP_ENV: test
+      APP_URL: http://localhost:${RATE_TEST_PORT:-8082}
+      DB_DATABASE: redemc_test
+      RATE_LIMIT_GET: 6
+      RATE_LIMIT_POST: 3
+    ports:
+      - "127.0.0.1:${RATE_TEST_PORT:-8082}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck: *app-healthcheck
+  tests:
+    profiles: [test]
+    image: redemc-app:local
+    environment:
+      <<: *app-environment
+      APP_ENV: test
+      DB_DATABASE: redemc_test
+      DB_USERNAME: root
+      DB_PASSWORD: $MYSQL_ROOT_PASSWORD
+      RUNTIME_DB_PASSWORD: $DB_PASSWORD
+    volumes:
+      - .:/workspace:ro
+    working_dir: /workspace
+    entrypoint: [php]
+    command: [tests/run.php]
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  mysql-data:

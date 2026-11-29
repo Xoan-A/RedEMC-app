@@ -1,0 +1,57 @@
+name: Verify application
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install verification tools
+        run: npm ci
+      - name: Verify local assets and validation fixtures
+        run: |
+          npm run vendor:verify
+          npm run test:validation
+      - name: Prepare isolated local environment
+        run: |
+          cp .env.example .env
+          docker compose build app --quiet
+          docker compose up -d --wait db
+      - name: Check PHP and MySQL
+        run: |
+          docker compose --profile test run --rm tests bin/lint.php
+          docker compose --profile test run --rm tests
+          docker compose --profile test run --rm --no-deps -e PORT=9090 --entrypoint /bin/sh tests /workspace/tests/port-smoke.sh
+          docker compose --profile test up -d --wait app app-test app-rate-test
+      - name: Check HTTP contract and concurrency
+        run: npm run test:api
+      - name: Install browser engines
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Check browser flows
+        run: npm run test:e2e
+      - name: Check persistence after application restart
+        run: |
+          node tests/api/persistence.cjs create
+          docker compose restart app-test
+          docker compose --profile test up -d --wait app-test
+          node tests/api/persistence.cjs check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-verification
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+      - name: Stop local services
+        if: always()
+        run: docker compose --profile test down
