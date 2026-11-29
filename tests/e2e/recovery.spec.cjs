@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { expectNoHorizontalOverflow } = require('./helpers/layout.cjs');
 
 async function ready(page) {
     await page.goto('/');
@@ -67,7 +68,7 @@ test('email largo y zoom no desbordan y la preferencia de movimiento se respeta'
     await ready(page);
     await page.setViewportSize({ width: 320, height: 900 });
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expectNoHorizontalOverflow(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('#save-button')).toBeVisible();
     const animations = await page.locator('.person-card').first().evaluate(el => getComputedStyle(el).animationName);

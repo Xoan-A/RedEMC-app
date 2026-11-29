@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
+const { expectNoHorizontalOverflow } = require('./helpers/layout.cjs');
 
 async function ready(page) {
     await page.goto('/');
@@ -44,14 +45,14 @@ test('accesibilidad con texto al 200 por ciento y ancho móvil', async ({ page }
     await page.setViewportSize({ width: 320, height: 900 });
     await ready(page);
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expectNoHorizontalOverflow(page);
     await page.locator('#name').focus();
     await page.locator('#email').fill('correo-invalido');
     await page.locator('#phone').fill('+59897680102');
     await page.locator('#save-button').click();
     await expect(page.locator('#name')).toBeFocused();
     await audit(page);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expectNoHorizontalOverflow(page);
     for (const field of ['name', 'email', 'phone']) {
         await expect(page.locator('#' + field)).toHaveAttribute('aria-describedby', field + '-error');
         await expect(page.locator('#' + field + '-help')).toBeHidden();

@@ -77,6 +77,7 @@ No insertar otros contactos entre create/check: el verificador busca el registro
 - Esperar estados verificables, no pausas arbitrarias. Simular tiempos de polling con reloj controlado y actividad con eventos, separando esa evidencia de las pruebas manuales del sistema operativo.
 - Aislar el caso de conservacion de scroll de las animaciones nativas de preparacion con movimiento reducido. Mantener comparacion exacta; no agregar tolerancias o reintentos para ocultar fallas.
 - Si aparece una falla intermitente, investigar y comparar con la version anterior antes de atribuirla al cambio. No modificar produccion solo para acomodar una prueba.
+- Ante diferencias de responsive entre CI y el equipo local, revisar las fuentes efectivas y comparar Linux/Windows. Medir tambien los fragmentos de texto: un titulo puede desbordar aunque su caja permanezca dentro del viewport. Mantener el limite exacto de ancho y permitir el quiebre necesario; no esconder el problema con overflow-x:hidden, tolerancias o reduccion del texto ampliado.
 - Mantener los escenarios de foco, errores, exito y accesibilidad al refactorizar. Una respuesta GET/CSRF interceptada verifica la UI, no demuestra una caida real de MySQL ni validacion del servidor.
 
 ## Validacion manual y publica
