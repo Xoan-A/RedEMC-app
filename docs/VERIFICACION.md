@@ -81,6 +81,10 @@ No insertar otros contactos entre create/check: el verificador busca el registro
 
 ## Validacion manual y publica
 
+Priorizar Chrome y Edge actuales en Windows, Chrome real en Android y Firefox para cubrir otro motor. Brave y Opera de escritorio aportan comprobaciones complementarias de cookies, bloqueadores y configuracion, pero pertenecen a la misma familia Chromium. Si hay acceso a Safari real, comprobarlo tambien; WebKit automatizado no acredita Safari instalado. Registrar navegador/version, sistema y resultado sin atribuir una prueba a dispositivos no utilizados. En Android usar la URL HTTPS publica; localhost apunta al propio telefono y el binding local de Compose no publica la app en la red Wi-Fi.
+
+Usar 320 CSS px como ancho minimo de referencia para reflow, ademas de texto al 200% y anchos habituales. El recorte de un placeholder dentro de un input de una linea a menos de 200 px no equivale a perdida del label ni a desborde de la pagina. Comprobar limites de contenedores, accesibilidad del valor al editar y ausencia de scroll horizontal en los anchos objetivo; no resolverlo reduciendo globalmente la fuente o escondiendo contenido. Referencia: [WCAG 2.2 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+
 1. Levantar app y abrir desde Docker Desktop o http://127.0.0.1:8080: debe llegar a http://localhost:8080 antes de mostrar el formulario. Hacer un alta, comprobar el primer lugar sin recarga del documento y recargar manualmente para verificar persistencia.
 2. Probar obligatorios vacios/solo espacios, nombre con tildes, email con formato incorrecto/espacios/caracteres internacionales, email repetido variando mayusculas y telefonos invalidos/repetidos. Un duplicado debe indicar que ya esta registrado, sin presentar una correccion de formato. Verificar resumen, error visible, foco y conservacion de otros campos; al corregir, restaurar la ayuda y retirar solo los errores resueltos.
 3. Superar ocho contactos, navegar a pagina dos y agregar otro; comprobar retorno al inicio y foco en la tarjeta nueva.

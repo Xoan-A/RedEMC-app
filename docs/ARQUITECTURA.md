@@ -27,6 +27,12 @@ Cada subcarpeta corresponde a su namespace: RedEMC\Repository\PersonRepository s
 
 Las carpetas organizan responsabilidades existentes, sin añadir capas ni cambiar comportamiento. No se introduce Domain: esta aplicación tiene dos operaciones y un DTO inmutable, sin un modelo de negocio complejo que justifique esa división. Config, Database y Http permanecen en la raíz de src/ como utilidades compartidas pequeñas. PersonStore se agrupa con su implementación en Repository/; el servicio sigue dependiendo de la interfaz, no de PDO.
 
+## Despliegue conjunto de frontend y API
+
+Se mantiene un servicio PHP/Apache para la pagina, assets y API, con MySQL en un servicio separado. Para esta prueba, paginacion SQL, indices, restricciones UNIQUE y responsabilidades separadas aportan una base de crecimiento proporcionada. No hay mediciones que justifiquen escalar o desplegar los assets de forma independiente. Separarlos ahora anadiria proxy, configuracion y cambios en el token inicial y las reglas compartidas, sin una mejora de capacidad demostrada.
+
+Esta decision equilibra escalabilidad, prolijidad, eficiencia y seguridad. Permite replicar el servicio completo en el futuro, una vez compartidas las sesiones y comprobado el balanceo segun el procedimiento de esta guia. No acredita una capacidad de carga concreta. Revisar la separacion si aparecen despliegues independientes, varios clientes de API o necesidades de recursos diferentes entre frontend y backend.
+
 ## Responsabilidades y patrones
 
 - **PersonValidator:** valida/normaliza las entradas y produce PersonData, un objeto inmutable. Usa reglas compartidas con JS; el servidor siempre valida.
@@ -94,6 +100,10 @@ Después de un error se revisa únicamente el feedback del campo editado, usando
 Un rechazo del servidor permanece asociado al valor enviado, normalizado con las mismas reglas del formulario. En email se compara sin distinguir mayúsculas. Cambiar a otro dato retira el rechazo obsoleto, pero no confirma que el nuevo sea único; el siguiente POST vuelve a comprobarlo en PHP/MySQL. Si se vuelve al dato rechazado, el mensaje se restaura al salir del campo.
 
 Estados de carga, vacío, error y guardado son distintos. La nueva tarjeta se destaca brevemente, con prefers-reduced-motion respetado. Los tests incluyen 320–1280 px, texto al 200%, email largo y teclado.
+
+Los avisos son mensajes dentro de la pagina, no modales. Se conserva el exito hasta el siguiente envio; los errores permanecen hasta corregir o reintentar, segun su causa. No se agregan temporizadores de cierre: leer el resultado no debe exigir rapidez ni perder instrucciones. El destaque del alta es transitorio porque el registro y su confirmacion siguen disponibles. Foco, hover y estado de guardado aportan feedback suficiente; nuevos efectos deben comunicar un estado concreto, respetar movimiento reducido y evitar desplazar el contenido.
+
+Esta politica aplica los criterios de [mensajes de estado](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) y [tiempo suficiente](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html); no se interpreta como una prohibicion universal de notificaciones temporales.
 
 La revisión automatizada usa axe durante Playwright para comprobar reglas WCAG A/AA aplicables en estados inicial, de error y de éxito, además de teclado, móvil y texto ampliado. El enlace de salto tiene tabindex=0 para entrar en el orden natural incluso en el modo de WebKit que omite enlaces. Apunta a un main con tabindex=-1 para recibir foco sin añadir otro paso al recorrido normal de Tab. Axe es una dependencia de desarrollo y no añade scripts ni requests a la app publicada. No sustituye una revisión con lector de pantalla ni certifica conformidad completa.
 
