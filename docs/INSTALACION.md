@@ -8,7 +8,9 @@ El README se mantiene mínimo por instrucción del usuario. Esta guía contiene 
 - Node.js 22.12.0 o posterior y npm, solo para verificaciones. La aplicación publicada no necesita Node.
 - Puertos locales 8080, 8081 y 8082 libres; pueden cambiarse en .env. El tercero es exclusivo de pruebas de cuotas.
 
-Entorno probado: PHP 8.4.28, MySQL 8.4.13, Bootstrap 5.3.9, jQuery completo 4.1.0 y Playwright 1.65.1. La auditoría automatizada de accesibilidad usa @axe-core/playwright 4.14.1 solo durante las pruebas. Las imágenes base y MySQL están fijadas por digest; las dependencias Node por package-lock.json y los assets por hashes SHA-384.
+Entorno probado: PHP 8.4.28, MySQL 8.4.13, Bootstrap 5.3.9, jQuery completo 4.1.0 y Playwright 1.66.0-alpha-2026-11-28. La auditoría automatizada de accesibilidad usa @axe-core/playwright 4.14.1 solo durante las pruebas. Las imágenes base y MySQL están fijadas por digest; las dependencias Node por package-lock.json y los assets por hashes SHA-384.
+
+Playwright usa temporalmente una version preliminar exacta por un [crash confirmado de Firefox en 1.65.x al combinar nombres accesibles y Axe](https://github.com/microsoft/playwright/issues/43967). Su Firefox r1584 contiene la correccion oficial del motor. Antes se evaluaron 1.64.1, con setViewportSize pendiente en Windows incluso en pagina vacia, y 1.63.0, con un fallo de protocolo al combinar Axe y nombres accesibles en Windows. Se conserva Axe completo, los tres motores y cero reintentos; no se cambia la app publicada. La version preliminar puede tener otros defectos: sustituirla por una estable que incluya el arreglo cuando este disponible, reinstalar los navegadores y pasar la suite completa en Linux y Windows, incluyendo cambios de viewport. No usar una referencia flotante como next.
 
 ## Arranque
 

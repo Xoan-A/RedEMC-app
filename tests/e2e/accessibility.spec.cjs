@@ -8,10 +8,16 @@ async function ready(page) {
     await expect(page.locator('#people-list')).toHaveAttribute('aria-busy', 'false');
 }
 async function audit(page) {
+    const form = page.getByRole('region', { name: 'Sumá una persona', exact: true });
+    const list = page.getByRole('region', { name: 'Personas registradas', exact: true });
+    await expect(form).toBeVisible();
+    await expect(list).toBeVisible();
     const result = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
     expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
+    await expect(form).toBeVisible();
+    await expect(list).toBeVisible();
 }
 
 test('accesibilidad automatizada del formulario, errores y alta con recorrido de teclado', async ({ page }) => {

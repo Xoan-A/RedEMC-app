@@ -6,6 +6,7 @@ Esta guia define que comprobar antes de dar un cambio por terminado y antes de e
 
 - Trabajar desde la raiz del repositorio con Docker Desktop en modo Linux, Docker Compose y Node compatibles con package.json.
 - Usar las versiones fijadas por Dockerfile, compose.yaml, package-lock.json y el manifiesto de assets. Registrar el entorno efectivo si cambia alguna dependencia.
+- Completar npm ci y la instalacion de motores antes de ejecutar las pruebas de navegador. No modificar node_modules durante una instalacion de motores o una suite en curso.
 - Crear .env desde .env.example solo si no existe. Reemplazar las contrasenas de ejemplo antes del primer arranque; no sobrescribir un .env existente ni asumir que editarlo cambia credenciales de un volumen MySQL ya inicializado.
 - Mantener separadas la base normal redemc y redemc_test. Las pruebas que vacian tablas deben exigir APP_ENV=test y una base terminada en _test.
 - No ejecutar las suites HTTP/navegador contra la demo publica o la base normal. No recrear contenedores ni reiniciar datos mientras esas suites estan corriendo.
@@ -77,6 +78,7 @@ No insertar otros contactos entre create/check: el verificador busca el registro
 - Esperar estados verificables, no pausas arbitrarias. Simular tiempos de polling con reloj controlado y actividad con eventos, separando esa evidencia de las pruebas manuales del sistema operativo.
 - Aislar el caso de conservacion de scroll de las animaciones nativas de preparacion con movimiento reducido. Mantener comparacion exacta; no agregar tolerancias o reintentos para ocultar fallas.
 - Si aparece una falla intermitente, investigar y comparar con la version anterior antes de atribuirla al cambio. No modificar produccion solo para acomodar una prueba.
+- Ante Page crashed, distinguir el cierre del motor de una violacion de accesibilidad o una asercion fallida. Revisar versiones y bugs oficiales, reproducir con un caso minimo y conservar la cobertura. Comprobar los nombres accesibles de las regiones antes y despues de Axe; no retirar aria-labelledby, reglas o navegadores para esconder un defecto de las herramientas. Al cambiar Playwright, actualizar el lockfile, reinstalar sus motores y verificar los tres proyectos sin reintentos.
 - Ante diferencias de responsive entre CI y el equipo local, revisar las fuentes efectivas y comparar Linux/Windows. Medir tambien los fragmentos de texto: un titulo puede desbordar aunque su caja permanezca dentro del viewport. Mantener el limite exacto de ancho y permitir el quiebre necesario; no esconder el problema con overflow-x:hidden, tolerancias o reduccion del texto ampliado.
 - Mantener los escenarios de foco, errores, exito y accesibilidad al refactorizar. Una respuesta GET/CSRF interceptada verifica la UI, no demuestra una caida real de MySQL ni validacion del servidor.
 
