@@ -82,11 +82,25 @@ No insertar otros contactos entre create/check: el verificador busca el registro
 - Ante diferencias de responsive entre CI y el equipo local, revisar las fuentes efectivas y comparar Linux/Windows. Medir tambien los fragmentos de texto: un titulo puede desbordar aunque su caja permanezca dentro del viewport. Mantener el limite exacto de ancho y permitir el quiebre necesario; no esconder el problema con overflow-x:hidden, tolerancias o reduccion del texto ampliado.
 - Mantener los escenarios de foco, errores, exito y accesibilidad al refactorizar. Una respuesta GET/CSRF interceptada verifica la UI, no demuestra una caida real de MySQL ni validacion del servidor.
 
+## Carga local acotada
+
+La consigna no exige un benchmark. Para revisar concurrencia y latencia después de las pruebas funcionales:
+
+~~~text
+npm run test:load
+~~~
+
+La herramienta exige app-test local, APP_ENV=test y redemc_test. Ejecuta cinco y diez clientes de lectura durante 30 segundos por etapa, con una pausa de un segundo; después veinte altas con cinco sesiones CSRF. Mantiene el limiter activo con cuotas de regresión. No usar app-rate-test, la base normal ni el dominio público, ni ejecutar otros escritores/reset al mismo tiempo.
+
+El reporte test-results/load-summary.json registra estados HTTP, fallas/timeouts, p50/p95/máxima, persistencia y muestras Docker CPU/RAM. Revisar también resourceErrors: las muestras no representan picos continuos. La herramienta verifica los veinte IDs persistidos y el aumento del total; termina con error ante fallas funcionales.
+
+Los [resultados observados y límites de interpretación](CARGA_LOCAL.md) documentan la ejecución local. Al repetir o comparar cambios, registrar imagen/configuración/volumen de datos y todas las fallas. No extrapolar capacidad pública ni añadir umbrales arbitrarios de CI a partir de una pasada pequeña. Para conservar el JSON al correr Playwright después, usar --output=test-results/e2e-final.
+
 ## Validacion manual y publica
 
 Priorizar Chrome y Edge actuales en Windows, Chrome real en Android y Firefox para cubrir otro motor. Brave y Opera de escritorio aportan comprobaciones complementarias de cookies, bloqueadores y configuracion, pero pertenecen a la misma familia Chromium. Si hay acceso a Safari real, comprobarlo tambien; WebKit automatizado no acredita Safari instalado. Registrar navegador/version, sistema y resultado sin atribuir una prueba a dispositivos no utilizados. En Android usar la URL HTTPS publica; localhost apunta al propio telefono y el binding local de Compose no publica la app en la red Wi-Fi.
 
-Usar 320 CSS px como ancho minimo de referencia para reflow, ademas de texto al 200% y anchos habituales. El recorte de un placeholder dentro de un input de una linea a menos de 200 px no equivale a perdida del label ni a desborde de la pagina. Comprobar limites de contenedores, accesibilidad del valor al editar y ausencia de scroll horizontal en los anchos objetivo; no resolverlo reduciendo globalmente la fuente o escondiendo contenido. Referencia: [WCAG 2.2 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+Usar 320 CSS px como ancho minimo de referencia para reflow, ademas de texto al 200% y anchos habituales. La ayuda de email debe permitir cortar cadenas largas sin desbordar su contenedor. El recorte de un placeholder dentro de un input de una linea a menos de 200 px no equivale por sí solo a perdida del label. Comprobar limites de contenedores, accesibilidad del valor al editar y ausencia de scroll horizontal en los anchos objetivo; no resolverlo reduciendo globalmente la fuente o escondiendo contenido. Referencia: [WCAG 2.2 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
 
 1. Levantar app y abrir desde Docker Desktop o http://127.0.0.1:8080: debe llegar a http://localhost:8080 antes de mostrar el formulario. Hacer un alta, comprobar el primer lugar sin recarga del documento y recargar manualmente para verificar persistencia.
 2. Probar obligatorios vacios/solo espacios, nombre con tildes, email con formato incorrecto/espacios/caracteres internacionales, email repetido variando mayusculas y telefonos invalidos/repetidos. Un duplicado debe indicar que ya esta registrado, sin presentar una correccion de formato. Verificar resumen, error visible, foco y conservacion de otros campos; al corregir, restaurar la ayuda y retirar solo los errores resueltos.
@@ -101,4 +115,4 @@ Conservar comandos/resultados, commit verificado, entorno y limitaciones en el r
 
 Axe sin violaciones no demuestra conformidad completa con WCAG; WebKit no sustituye Safari real. Las pruebas funcionales no son un benchmark, pentest ni garantia de alta disponibilidad. No afirmar pruebas manuales o publicas que no se hayan realizado.
 
-Cerrar el cambio solo cuando los checks pertinentes pasen y los requisitos tengan evidencia. Para la entrega, verificar ademas los enlaces reales, database/schema.sql, README con el despliegue y PROCESO_IA revisado. Las guias de [arquitectura](ARQUITECTURA.md), [revision de funciones](REVISION_FUNCIONES.md) y [despliegue](DESPLIEGUE.md) completan estas reglas.
+Cerrar el cambio solo cuando los checks pertinentes pasen y los requisitos tengan evidencia. Para la entrega, verificar ademas los enlaces reales, database/schema.sql, README con el despliegue y PROCESO_IA revisado. Las guias de [arquitectura](ARQUITECTURA.md), [revision de funciones](REVISION_FUNCIONES.md) y [despliegue del README](../README.md#despliegue-en-railway) completan estas reglas.

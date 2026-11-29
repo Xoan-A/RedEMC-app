@@ -9,6 +9,7 @@
     "test:validation": "node --test tests/js/*.test.cjs",
     "test:api": "node --test --test-concurrency=1 --test-reporter=spec tests/api/*.test.cjs",
     "test:e2e": "playwright test",
+    "test:load": "node tests/load/smoke.cjs",
     "vendor:verify": "node bin/vendor-assets.mjs --verify"
   },
   "devDependencies": {

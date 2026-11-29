@@ -29,9 +29,11 @@ Las carpetas organizan responsabilidades existentes, sin añadir capas ni cambia
 
 ## Despliegue conjunto de frontend y API
 
-Se mantiene un servicio PHP/Apache para la pagina, assets y API, con MySQL en un servicio separado. Para esta prueba, paginacion SQL, indices, restricciones UNIQUE y responsabilidades separadas aportan una base de crecimiento proporcionada. No hay mediciones que justifiquen escalar o desplegar los assets de forma independiente. Separarlos ahora anadiria proxy, configuracion y cambios en el token inicial y las reglas compartidas, sin una mejora de capacidad demostrada.
+La página, assets y API comparten un servicio PHP/Apache; MySQL está separado. Las responsabilidades están divididas en código, aunque se despliegan juntas. Mantener el mismo origen simplifica sesión, CSRF y configuración. Separar contenedores no aumenta por sí solo la capacidad de procesamiento ni mejora el cumplimiento de esta prueba.
 
-Esta decision equilibra escalabilidad, prolijidad, eficiencia y seguridad. Permite replicar el servicio completo en el futuro, una vez compartidas las sesiones y comprobado el balanceo segun el procedimiento de esta guia. No acredita una capacidad de carga concreta. Revisar la separacion si aparecen despliegues independientes, varios clientes de API o necesidades de recursos diferentes entre frontend y backend.
+La [carga local acotada](CARGA_LOCAL.md) completó 448 lecturas y 20 altas sin errores, con p95 de 24,85 ms en la etapa de diez clientes y 36,93 ms en las altas. Se verificó la persistencia de los 20 registros. Hubo una lectura de 1321,22 ms; el informe conserva ese máximo y los límites del muestreo. Esta evidencia no mide saturación ni compara despliegues separados, pero tampoco aporta un motivo para añadir esa complejidad al alcance actual.
+
+Se conserva una réplica, paginación SQL, índices y restricciones UNIQUE. El resultado representa esta carga y este entorno local; no garantiza una capacidad concreta en Railway.
 
 ## Responsabilidades y patrones
 
@@ -46,7 +48,7 @@ Se aplican separación de responsabilidades, dependencias explícitas y un Repos
 
 Se usa declare(strict_types=1), propiedades inmutables para configuración/datos y nombres que expresan intención. Bootstrap aporta grid/controles; CSS propio define la apariencia. JavaScript separa reglas puras de validación y estado/renderizado de la página.
 
-people-view.js concentra DOM, tarjetas, paginación y foco del listado; app.js mantiene estado y coordinación Ajax/formulario/polling. La vista recibe el estado explícito; app conserva la autoridad sobre solicitudes y sus guardas de concurrencia. GET y POST tienen funciones separadas para inicio/resultado/finalización, con destino de foco local al envío. validation.js y PersonValidator delegan las reglas con varias ramas a helpers de nombre/email; PersonController separa GET y POST. Las [reglas de revisión de funciones](REVISION_FUNCIONES.md) guían futuras modificaciones. No se añaden dependencias ni capas genéricas.
+people-view.js concentra DOM, tarjetas, paginación y foco del listado; app.js mantiene estado y coordinación Ajax/formulario/polling. La vista recibe el estado explícito; app conserva la autoridad sobre solicitudes y sus guardas de concurrencia. GET y POST tienen funciones separadas para inicio/resultado/finalización, con destino de foco local al envío. validation.js y PersonValidator delegan las reglas con varias ramas a helpers de nombre/email; PersonController separa GET y POST. Las [reglas de revisión de funciones](REVISION_FUNCIONES.md) guían el mantenimiento. No se añaden dependencias ni capas genéricas.
 
 ## Integridad y eficiencia
 
@@ -54,7 +56,7 @@ people-view.js concentra DOM, tarjetas, paginación y foco del listado; app.js m
 - Teléfono opcional se guarda como NULL; un UNIQUE nullable permite varios ausentes.
 - Consulta previa da mensajes de ambos campos; MySQL 1062 resuelve carreras que la consulta previa no puede evitar.
 - Cada listado trae hasta 8 filas, ordenadas por created_at DESC, id DESC, con índice compuesto.
-- COUNT y SELECT son consultas separadas: no se promete snapshot frente a escrituras simultáneas. OFFSET es suficiente para la escala de esta prueba; paginación por cursor se evaluaría con volumen/mediciones reales.
+- COUNT y SELECT son consultas separadas: no se promete snapshot frente a escrituras simultáneas. OFFSET mantiene simple la navegación por número de página; su costo crece con páginas profundas y no se midió sobre una tabla grande.
 - No se agrega transacción a un INSERT único atómico.
 - created_at se genera en DB, con conexión UTC. Se entrega ISO 8601 y se muestra fecha en America/Montevideo.
 - IDs BIGINT se entregan como strings para evitar pérdida de precisión en JavaScript.
@@ -121,20 +123,18 @@ El rate limiter permite por defecto 120 GET y 30 POST de people.php por ventana 
 
 RateLimitPolicy valida configuración y RateLimiter consume el contador compartido con un upsert InnoDB atómico. LAST_INSERT_ID devuelve el incremento de esta conexión, evitando decidir con un SELECT que haya visto incrementos ajenos. Los rechazos devuelven un único JSON 429, no-store y Retry-After en segundos. Una limpieza indexada elimina hasta 100 buckets vencidos por solicitud. Los permisos adicionales de UPDATE/DELETE se limitan a la tabla de contadores; contactos conserva SELECT/INSERT. GET/POST people.php están limitados; healthcheck y renovación CSRF quedan excluidos. Una falla de MySQL impide continuar y conserva el contrato 503.
 
-El límite protege disponibilidad y consumo bajo exceso; no aumenta capacidad de procesamiento ni sustituye protección de infraestructura frente a ataques distribuidos. No se añaden Redis ni brokers. app-test usa cuotas altas para la regresión y app-rate-test cuotas pequeñas reales para comprobar HTTP/concurrencia. La expiración se verifica con tiempo inyectado en pruebas MySQL, sin esperas de un minuto.
+El almacenamiento compartido permite que distintos procesos PHP consuman la misma cuota y evita que reiniciar un proceso borre su contador. No se conserva un historial de solicitudes: solo clave, cantidad y vencimiento. Usar MySQL es una eleccion proporcionada porque ya es una dependencia obligatoria y evita mantener otro servicio; no es un requisito universal del rate limiting. Cada solicitud admitida agrega una limpieza acotada y un upsert, por lo que tambien consume recursos de la base. Si las mediciones muestran contencion o un volumen mayor, evaluar un almacenamiento dedicado como Redis con operaciones atomicas y expiracion, o controles del proxy. Referencias: [almacenamiento configurable del rate limiter en Laravel](https://laravel.com/docs/13.x/rate-limiting) y [contadores y expiracion en Redis](https://redis.io/docs/latest/develop/use-cases/rate-limiter/).
 
-No se añade una cola: validar e insertar un registro es una operación corta y el 201 confirma persistencia. RabbitMQ exigiría broker, workers, reintentos, idempotencia y estados pendientes para un alta diferida. Una cola tendría sentido ante tareas de fondo reales, como importaciones o notificaciones, si se ampliara el alcance.
+El límite protege disponibilidad y consumo bajo exceso; no aumenta capacidad de procesamiento ni sustituye protección de infraestructura frente a ataques distribuidos. La comprobacion actual necesita abrir conexion a MySQL, por lo que no protege a la base de todo el trabajo previo al rechazo. No se añaden Redis ni brokers. app-test usa cuotas altas para la regresión y app-rate-test cuotas pequeñas reales para comprobar HTTP/concurrencia. La expiración se verifica con tiempo inyectado en pruebas MySQL, sin esperas de un minuto.
 
-## Escalabilidad futura con multiples copias
+No se añade una cola: validar e insertar un registro es una operación corta y el 201 confirma persistencia. RabbitMQ exigiría broker, workers, reintentos, idempotencia y estados intermedios para un alta diferida. No hay tareas de fondo en el alcance implementado.
 
-La configuracion inicial usa una copia de PHP/Apache. Si las mediciones justifican escalar, se pueden poner dos o mas copias detras de un load balancer y conservar MySQL compartida. El proceso requiere estos cambios:
+## Alcance del escalado
 
-1. Medir latencia, errores, CPU/RAM y conexiones/consultas MySQL para identificar si el limite esta en PHP o en la base. No asumir que dos copias duplican la capacidad.
-2. Reemplazar las sesiones locales usadas por Csrf por un almacenamiento compartido, con un manejador probado de MySQL o Redis. Resolver expiracion, limpieza y concurrencia; conservar cookies seguras y validacion de tokens. El formulario servido por A debe poder enviarse a B sin perder la sesion.
-3. Incorporar un load balancer con un unico origen HTTPS y healthcheck de cada copia. En Compose, eliminar el mapeo fijo del puerto del host en las replicas y publicar solo el balanceador. En hosting, usar su balanceo de replicas si esta disponible.
-4. Configurar la misma imagen, APP_URL, base de datos y politica de cuotas en todas las copias. Mantener datos fuera del disco local; aplicar las migraciones como paso controlado, no en cada arranque.
-5. Revisar la IP recibida detras del proxy y configurar explicitamente su confianza antes de interpretar cuotas por cliente. El limiter MySQL puede compartir contadores entre copias si la clave de cliente y APP_URL son coherentes; no confiar en cabeceras reenviadas arbitrarias.
-6. Ajustar procesos/conexiones de PHP y recursos de MySQL al conjunto de replicas. Evitar saturar la DB con mas conexiones, polling o escrituras de contadores. Mantener el alta sincrona: confirmar solo despues de persistir.
-7. Probar con el balanceador real: token creado en A y usado en B, duplicados simultaneos, cuota compartida, caida/reinicio de una copia y visibilidad del alta. Comparar las mediciones con una sola copia antes de adoptar la configuracion.
+La configuración desplegada tiene una réplica y sesiones PHP en archivos locales. No ofrece balanceador ni sesiones compartidas: aumentar réplicas sin cambiar ese almacenamiento puede romper la validación CSRF al alternar contenedores.
 
-Las sesiones deben compartirse sin depender de afinidad a una replica. Consultar las restricciones del proveedor sobre [balanceo y sticky sessions](https://docs.railway.com/deployments/scaling) y [volumenes con replicas](https://docs.railway.com/volumes/reference). Dos backends no dan por si solos alta disponibilidad de MySQL ni tolerancia a la caida del host si comparten maquina. Esta ampliacion es una posibilidad futura; no esta implementada.
+Para operar con varias copias se requiere compartir sesiones, mantener imagen/APP_URL/base/política de cuotas coherentes y publicar un único origen mediante un balanceador con healthchecks. También debe definirse la confianza del proxy para la identidad del limiter y dimensionar las conexiones MySQL del conjunto. La validación debe alternar token entre copias, comprobar cuota/duplicados compartidos y simular la pérdida de una réplica. Es una restricción de la arquitectura actual, no un trabajo comprometido para esta entrega.
+
+Redis es una alternativa para sesiones y contadores si las mediciones justifican mantener otro servicio. El limiter actual ya comparte contadores en MySQL; la sesión es el estado local que impide replicar directamente.
+
+Dos copias de PHP no hacen redundante MySQL. Referencias operativas: [balanceo y sesiones en Railway](https://docs.railway.com/deployments/scaling) y [restricciones de volúmenes](https://docs.railway.com/volumes/reference).
