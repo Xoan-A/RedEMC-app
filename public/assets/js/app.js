@@ -255,8 +255,10 @@
             status(error ? error.message : 'Revisá los campos indicados.', 'error');
             return { field: field };
         }
-        if (xhr.status === 403) {
+        if (xhr.status === 403 && error && error.code === 'csrf_failed') {
             recoverSession();
+        } else if (xhr.status === 403) {
+            status(error ? error.message : 'No pudimos autorizar la solicitud. Tus datos se conservaron.', 'error');
         } else if (xhr.status === 413) {
             status(error ? error.message : 'La solicitud supera el tamaño permitido.', 'error');
         } else if (xhr.status === 429) {

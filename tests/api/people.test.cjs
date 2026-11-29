@@ -58,8 +58,25 @@ test('HTTP contract, pagination, concurrency and security', async (t) => {
         assert.equal(invalid.status, 400);
     });
     await t.test('requires CSRF token and matching origin', async () => {
-        assert.equal((await client.post(person('csrf'), { 'X-CSRF-Token': '' })).status, 403);
-        assert.equal((await client.post(person('origin'), { Origin: 'https://untrusted.example' })).status, 403);
+        const missingToken = await client.post(person('csrf'), { 'X-CSRF-Token': '' });
+        assert.equal(missingToken.status, 403);
+        assert.equal((await missingToken.json()).error.code, 'csrf_failed');
+        const wrongOrigin = await client.post(person('origin'), { Origin: 'https://untrusted.example' });
+        assert.equal(wrongOrigin.status, 403);
+        const error = (await wrongOrigin.json()).error;
+        assert.equal(error.code, 'origin_mismatch');
+        assert.ok(error.message.includes(base));
+    });
+    await t.test('alternate entry host redirects before creating a session', async () => {
+        const alternate = new URL(base);
+        alternate.hostname = '127.0.0.1';
+        for (const method of ['GET', 'HEAD']) {
+            const response = await fetch(alternate, { method, redirect: 'manual' });
+            assert.equal(response.status, 302);
+            assert.equal(response.headers.get('location'), base + '/');
+            assert.equal(response.headers.get('set-cookie'), null);
+            assert.equal(response.headers.get('cache-control'), 'no-store');
+        }
     });
     await t.test('persists 17 contacts and lists at most eight with latest first', async () => {
         const before = await (await fetch(base + '/api/people.php')).json();

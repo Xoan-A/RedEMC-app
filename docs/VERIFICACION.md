@@ -61,7 +61,7 @@ No insertar otros contactos entre create/check: el verificador busca el registro
 | Listado y paginacion | Maximo ocho tarjetas, orden por fecha e id descendentes, navegacion Ajax y alta propia al principio desde cualquier pagina. Una respuesta vieja no debe pisar el alta. |
 | Contrato HTTP | Probar metodos, parametros, campos desconocidos, JSON/tipos, media type y errores por campo. El 413 debe contener un unico JSON de Apache/PHP incluso con transferencia chunked y cuerpos mayores al limite PHP. |
 | Feedback y red | Conservar inputs ante error; retirar mensajes obsoletos al corregir sin solicitudes por tecla. Mantener el rechazo del mismo valor normalizado. Diferenciar guardado incierto de rechazo y no reenviar POST automaticamente. |
-| Sesion y foco | Probar CSRF/origen, renovacion sin reenvio, habilitar campos antes de enfocarlos y enfocar el nuevo primer registro tras el alta. No robar el foco si la persona vuelve al formulario. |
+| Sesion y foco | Distinguir csrf_failed de origin_mismatch. Renovar solo un token rechazado; conservar campos y mostrar la direccion correcta para origen incorrecto. Verificar GET/HEAD inicial por IP con 302 antes de crear cookie, y ausencia de recargas al guardar o rechazar duplicados. Habilitar campos antes de enfocarlos y enfocar el nuevo primer registro tras el alta. |
 | Actualizacion automatica | Probar 30 segundos activos, pausa al ocultar/desenfocar, un GET al regresar, sin solicitudes superpuestas ni intervalos acumulados. Conservar pagina, formulario, foco y scroll; respetar backoff y Retry-After. |
 | Rate limiter | Verificar cuotas por metodo, contador compartido, expiracion, limpieza acotada y rechazos concurrentes. Cookies o cabeceras reenviadas no confiables no deben evadir la cuota. Health/CSRF deben seguir disponibles. |
 | Seguridad de datos y archivos | SQL parametrizado, texto sin interpretar HTML, usuario runtime con permisos minimos y secretos fuera de Git. .env, .git, src, bin, esquema y configuracion privada no deben poder descargarse por HTTP. |
@@ -80,7 +80,7 @@ No insertar otros contactos entre create/check: el verificador busca el registro
 
 ## Validacion manual y publica
 
-1. Levantar app y abrir http://localhost:8080. Hacer un alta, comprobar el primer lugar y recargar para verificar persistencia.
+1. Levantar app y abrir desde Docker Desktop o http://127.0.0.1:8080: debe llegar a http://localhost:8080 antes de mostrar el formulario. Hacer un alta, comprobar el primer lugar sin recarga del documento y recargar manualmente para verificar persistencia.
 2. Probar obligatorios vacios, nombre con tildes, email repetido variando mayusculas y telefonos invalidos/repetidos. Verificar mensajes claros sin perder otros campos.
 3. Superar ocho contactos, navegar a pagina dos y agregar otro; comprobar retorno al inicio y foco en la tarjeta nueva.
 4. Abrir dos ventanas. Agregar en una y comprobar la actualizacion en la otra al volver o tras 30 segundos activos. Revisar tambien Alt+Tab real y pausa al ocultar la pestana.

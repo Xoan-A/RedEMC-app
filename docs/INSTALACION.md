@@ -37,7 +37,7 @@ docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -ur
 
 Ese script es idempotente y está pensado únicamente para las bases locales conocidas. Para otro proveedor, seguir docs/DESPLIEGUE.md con credencial administrativa y nombres adaptados. RATE_LIMIT_GET/POST son opcionales: sus defaults son 120 lecturas y 30 envíos por ventana de 60 segundos.
 
-Si se cambia APP_PORT, Compose actualiza APP_URL y el puerto publicado; recrear app. Abrir con localhost, porque el control de origen usa esa URL exacta. Para Railway configurar una APP_URL HTTPS explícita.
+Si se cambia APP_PORT, Compose actualiza APP_URL y el puerto publicado; recrear app. El binding 127.0.0.1 limita el acceso al equipo local y Docker Desktop puede usar esa IP al abrir el navegador. La entrada HTML redirige a localhost, configurado en APP_URL, antes de mostrar el formulario. Para Railway configurar una APP_URL HTTPS explícita. Un cambio de dirección no debe resolverse deshabilitando CSRF ni aceptando cualquier Origin.
 
 ## Pruebas: respetar este orden
 
@@ -101,6 +101,7 @@ bin/vendor-assets.mjs registra fuentes, versiones, tamaños y hashes; --verify f
 
 - Docker inaccesible: comprobar que el engine Linux esté iniciado y que la cuenta tenga acceso.
 - Puerto ocupado: cambiar APP_PORT/TEST_PORT en .env y recrear servicios.
-- 403 al enviar: usar el origen configurado; la UI renueva el token conservando los valores y permite un nuevo envío consciente.
+- 403 origin_mismatch: abrir la dirección indicada por la app; no se resuelve renovando el token. Si el formulario quedó abierto en 127.0.0.1 antes de actualizar el contenedor, entrar nuevamente desde localhost.
+- 403 csrf_failed: la UI renueva el token conservando los valores y permite un nuevo envío consciente. Si se repite desde la dirección correcta, revisar cookies y persistencia de sesión.
 - 503: revisar conectividad, credenciales, existencia de tabla y permisos. No activar display_errors en la interfaz.
 - El formulario carga pero no guarda: revisar el POST y su JSON, logs del servidor y conexión DB; una página HTML correcta no demuestra persistencia.

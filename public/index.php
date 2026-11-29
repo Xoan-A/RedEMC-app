@@ -10,7 +10,19 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 Http::securityHeaders();
 header('Content-Type: text/html; charset=utf-8');
 try {
-    $token = Csrf::token(Config::fromEnvironment());
+    $config = Config::fromEnvironment();
+    $address = parse_url($config->appUrl);
+    $defaultPort = $address['scheme'] === 'https' ? 443 : 80;
+    $port = $address['port'] ?? $defaultPort;
+    $authority = $address['host'] . ($port !== $defaultPort ? ':' . $port : '');
+    if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
+        && isset($_SERVER['HTTP_HOST']) && strcasecmp($_SERVER['HTTP_HOST'], $authority) !== 0) {
+        // Docker Desktop opens the published IP; create the session at APP_URL.
+        // The redirect destination comes only from trusted configuration.
+        header('Location: ' . $config->appUrl . '/', true, 302);
+        exit;
+    }
+    $token = Csrf::token($config);
 } catch (Throwable) {
     http_response_code(503);
     echo '<!doctype html><html lang="es"><meta charset="utf-8"><title>Servicio no disponible</title>'

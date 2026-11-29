@@ -113,6 +113,8 @@ test('alta confirmada sigue visible si falla el listado posterior', async ({ pag
 test('CSRF expirado se renueva sin reenviar automáticamente', async ({ page }) => {
     await open(page);
     let posts = 0;
+    let navigations = 0;
+    page.on('framenavigated', frame => { if (frame === page.mainFrame()) navigations++; });
     await page.route('**/api/people.php', async route => {
         if (route.request().method() !== 'POST') return route.continue();
         posts++;
@@ -131,6 +133,8 @@ test('CSRF expirado se renueva sin reenviar automáticamente', async ({ page }) 
     expect(posts).toBe(1);
     await expect(page.locator('#email')).toHaveValue(address);
     expect((await save(page)).status()).toBe(201);
+    await expect(page.locator('.person-card').first()).toContainText(address);
+    expect(navigations).toBe(0);
 });
 
 test('envíos repetidos durante una solicitud generan un solo POST', async ({ page }) => {

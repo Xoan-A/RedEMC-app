@@ -40,7 +40,8 @@ final class Csrf
     {
         $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
         if ($origin !== null && $origin !== $config->appUrl) {
-            Http::error(403, 'csrf_failed', 'No pudimos verificar la solicitud. Volvé a intentarlo.');
+            Http::error(403, 'origin_mismatch', 'Para guardar, abrí el formulario desde ' . $config->appUrl
+                . '. Tus datos se conservaron.');
         }
         $token = self::token($config);
         $received = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
