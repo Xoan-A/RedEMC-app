@@ -47,6 +47,8 @@ Publicar el código en GitHub y conectar el repositorio a un servicio de aplicac
 
 Crear el servicio MySQL dentro del mismo proyecto y entorno de Railway, con almacenamiento persistente. Para la aplicación, usar la raíz del repositorio como directorio de build y revisar en **Source** la rama que se va a desplegar. El flujo de publicación utiliza `main` después de revisar el pull request.
 
+En **Settings** del servicio de aplicación se puede activar **Wait for CI**, opción habilitada en este despliegue. Railway espera las verificaciones de GitHub Actions del commit antes de desplegar y omite el despliegue si un workflow falla. Requiere un workflow que se ejecute en `push` sobre la rama conectada; `Verify application` incluye `main`. Ver [documentación de Wait for CI](https://docs.railway.com/deployments/github-autodeploys#wait-for-ci).
+
 En **Variables del servicio MySQL** aparecen las siguientes entradas. Son distintas de las variables `DB_*` que se configuran después en el servicio PHP:
 
 | Variable de MySQL | Función |

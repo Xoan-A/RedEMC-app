@@ -39,7 +39,7 @@ La consigna no define un objetivo de latencia. Esta comprobación no busca el pu
 
 El resultado no aporta un motivo para separar frontend/API, introducir Redis o encolar altas. Se conserva el servicio conjunto y la confirmación síncrona después de persistir. La justificación y las restricciones de despliegue están en [ARQUITECTURA.md](ARQUITECTURA.md).
 
-La verificación funcional de esta revisión terminó con lint PHP correcto, 168 comprobaciones PHP/MySQL, 55 pruebas JS, 18 de API y 111 de navegador sin fallas ni reintentos. También pasaron la comprobación de PORT=9090, persistencia tras reiniciar app-test y los cuatro assets/licencias locales. npm audit no informó vulnerabilidades en las dependencias Node consultadas; no cubre las imágenes ni equivale a un pentest. Los cuatro servicios locales quedaron saludables. Esta evidencia no se atribuye a un nuevo CI remoto.
+La verificación funcional que acompañó esta medición terminó con lint PHP correcto, 168 comprobaciones PHP/MySQL, 55 pruebas JS, 18 de API y 111 de navegador sin fallas ni reintentos. También pasaron la comprobación de PORT=9090, persistencia tras reiniciar app-test y los cuatro assets/licencias locales. npm audit no informó vulnerabilidades en las dependencias Node consultadas; no cubre las imágenes ni equivale a un pentest. Los cuatro servicios locales quedaron saludables. Esta evidencia no se atribuye a un nuevo CI remoto ni a cambios posteriores.
 
 ## Reproducción
 

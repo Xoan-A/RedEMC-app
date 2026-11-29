@@ -6,6 +6,7 @@
     var MAX_REFRESH_DELAY_MS = 300000;
     var listView = window.PersonListView;
     var rules = null;
+    var preparingForm = false;
     var loading = false;
     var saving = false;
     var requestNumber = 0;
@@ -222,14 +223,22 @@
     }
 
     function loadRules() {
+        if (preparingForm) return;
+        preparingForm = true;
+        var retryButton = $('#form-retry-button').attr('aria-busy', 'true');
         $.ajax({ url: '/assets/validation-rules.json', dataType: 'json', timeout: 10000 })
             .done(function (response) {
                 rules = response;
                 status('');
                 controls();
+                if (retryButton.is(':focus')) document.getElementById('name').focus();
+                retryButton.prop('hidden', true);
             }).fail(function () {
-                status('No se pudo preparar el formulario. Usá el botón de reintentar para volver a cargarlo.', 'error');
-                $('#retry-area').prop('hidden', false);
+                status('No se pudo preparar el formulario. Usá “Reintentar formulario” para volver a cargarlo.', 'error');
+                retryButton.prop('hidden', false);
+            }).always(function () {
+                preparingForm = false;
+                retryButton.attr('aria-busy', 'false');
             });
     }
 
@@ -341,9 +350,9 @@
     $('#previous-page').on('click', function () { if (!loading && page > 1) listPage(page - 1, false); });
     $('#next-page').on('click', function () { if (!loading && page < pages) listPage(page + 1, false); });
     $('#retry-button').on('click', function () {
-        if (rules === null) loadRules();
         if (Date.now() >= refreshBlockedUntil) listPage(page, true);
     });
+    $('#form-retry-button').on('click', loadRules);
     document.addEventListener('visibilitychange', activityChanged);
     window.addEventListener('focus', activityChanged);
     window.addEventListener('blur', activityChanged);

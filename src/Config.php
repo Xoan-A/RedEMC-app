@@ -27,7 +27,8 @@ final readonly class Config
             }
             return $value;
         };
-        $port = filter_var(getenv('DB_PORT') ?: '3306', FILTER_VALIDATE_INT, [
+        $rawPort = getenv('DB_PORT');
+        $port = filter_var($rawPort === false || $rawPort === '' ? '3306' : $rawPort, FILTER_VALIDATE_INT, [
             'options' => ['min_range' => 1, 'max_range' => 65535],
         ]);
         $url = rtrim($read('APP_URL'), '/');
