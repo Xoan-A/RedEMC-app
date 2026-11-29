@@ -103,6 +103,8 @@ Un rechazo del servidor permanece asociado al valor enviado, normalizado con las
 
 Estados de carga, vacío, error y guardado son distintos. La nueva tarjeta se destaca brevemente, con prefers-reduced-motion respetado. Los tests incluyen 320–1280 px, texto al 200%, email largo y teclado.
 
+La recuperación de las reglas del formulario tiene un botón propio, visible solo si falla su carga. No comparte el estado de reintento del listado: paginar o refrescar no puede ocultar la recuperación del formulario. Se evita repetir una descarga en curso y se conservan los valores. Al recuperarse, el foco vuelve al nombre solo si seguía en ese botón.
+
 Los avisos son mensajes dentro de la pagina, no modales. Se conserva el exito hasta el siguiente envio; los errores permanecen hasta corregir o reintentar, segun su causa. No se agregan temporizadores de cierre: leer el resultado no debe exigir rapidez ni perder instrucciones. El destaque del alta es transitorio porque el registro y su confirmacion siguen disponibles. Foco, hover y estado de guardado aportan feedback suficiente; nuevos efectos deben comunicar un estado concreto, respetar movimiento reducido y evitar desplazar el contenido.
 
 Esta politica aplica los criterios de [mensajes de estado](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) y [tiempo suficiente](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html); no se interpreta como una prohibicion universal de notificaciones temporales.

@@ -56,6 +56,45 @@ test('error inicial de listado se distingue de vacío y permite reintentar', asy
     await expect(page.locator('#list-message')).toHaveText('');
 });
 
+test('fallar las reglas del formulario permite reintentar aunque se pagine el listado', async ({ page }) => {
+    let rulesAvailable = false;
+    await page.route('**/assets/validation-rules.json', route => rulesAvailable
+        ? route.continue()
+        : route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+    await page.route('**/api/people.php?*', route => {
+        const current = Number(new URL(route.request().url()).searchParams.get('page'));
+        return route.fulfill({ json: {
+            data: [{ id: String(current), name: 'Ana', email: 'ana@example.com', phone: null,
+                created_at: '2026-11-27T12:00:00.000000Z' }],
+            pagination: { page: current, page_size: 8, total: 9, total_pages: 2 }
+        } });
+    });
+    await page.goto('/');
+    await expect(page.locator('#people-list')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('#form-status')).toContainText('No se pudo preparar el formulario');
+    await page.locator('#name').fill('María');
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await expect(page.locator('#page-current')).toHaveText('2 / 2');
+    const retry = page.getByRole('button', { name: /Reintentar/ });
+    await expect(retry).toBeVisible();
+    const failedRetry = page.waitForResponse(response =>
+        response.url().endsWith('/assets/validation-rules.json') && response.status() === 503);
+    await retry.click();
+    await failedRetry;
+    await expect(retry).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('#form-status')).toContainText('No se pudo preparar el formulario');
+    await expect(retry).toBeVisible();
+    await expect(page.locator('#retry-area')).toBeHidden();
+    rulesAvailable = true;
+    await retry.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#save-button')).toBeEnabled();
+    await expect(retry).toBeHidden();
+    await expect(page.locator('#name')).toHaveValue('María');
+    await expect(page.locator('#name')).toBeFocused();
+    await expect(page.locator('#page-current')).toHaveText('2 / 2');
+});
+
 test('email largo y zoom no desbordan y la preferencia de movimiento se respeta', async ({ page }) => {
     await ready(page);
     const address = 'a'.repeat(64) + '@' + 'b'.repeat(63) + '.example.com';

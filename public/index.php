@@ -97,6 +97,9 @@ try {
                             <span class="spinner-border spinner-border-sm me-2" id="save-spinner" aria-hidden="true" hidden></span>
                             <span id="save-label">Agregar persona</span>
                         </button>
+                        <button class="btn btn-outline-primary w-100 mt-2" id="form-retry-button" type="button" hidden>
+                            Reintentar formulario
+                        </button>
                         <p class="required-note"><span aria-hidden="true">*</span> Nombre y email son obligatorios.</p>
                     </form>
                 </div>
