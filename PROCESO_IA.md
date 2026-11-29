@@ -1,6 +1,6 @@
 # Proceso de uso de IA
 
-Boceto para revisar antes de la entrega. El despliegue publico todavia esta pendiente.
+La aplicacion esta publicada en Railway. Este documento describe el uso de IA durante el trabajo.
 
 ## Herramienta y uso
 

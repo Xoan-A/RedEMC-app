@@ -16,7 +16,7 @@ Un refactor puede aumentar las lineas totales por declaraciones y llamadas. Eval
 
 ## Limites de responsabilidad en JavaScript
 
-| Parte | Regla para futuras modificaciones |
+| Parte | Regla de mantenimiento |
 | --- | --- |
 | people-view.js | Construir tarjetas y paginacion visual, presentar fecha/iniciales y conservar el foco del listado. Recibir estado explicito; no consultar la API ni modificar el estado de las solicitudes. Usar text() para datos recibidos y conservar datetime completo. |
 | app.js: renderList | Coordinar la vista y los controles sin volver a construir tarjetas dentro del coordinador. |
@@ -33,7 +33,7 @@ Mantener orden de scripts con defer: jQuery, validation.js, people-view.js y app
 
 ## Limites de responsabilidad en PHP
 
-| Parte | Regla para futuras modificaciones |
+| Parte | Regla de mantenimiento |
 | --- | --- |
 | PersonController | Seleccionar metodo HTTP y delegar GET/POST en handlers claros. Mantener paginacion, CSRF y traduccion de errores en el limite HTTP. No mover SQL al controlador. |
 | PersonValidator | Validar tipos antes de procesar strings, normalizar, reunir errores en orden estable y producir PersonData. Extraer reglas complejas por campo; no fragmentar condiciones simples sin beneficio. |
