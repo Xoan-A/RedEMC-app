@@ -51,8 +51,10 @@ test('accesibilidad con texto al 200 por ciento y ancho móvil', async ({ page }
     await page.locator('#save-button').click();
     await expect(page.locator('#name')).toBeFocused();
     await audit(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     for (const field of ['name', 'email', 'phone']) {
-        await expect(page.locator('#' + field)).toHaveAttribute('aria-describedby', field + '-help ' + field + '-error');
+        await expect(page.locator('#' + field)).toHaveAttribute('aria-describedby', field + '-error');
+        await expect(page.locator('#' + field + '-help')).toBeHidden();
         await expect(page.locator('#' + field + '-error')).not.toBeEmpty();
     }
 });

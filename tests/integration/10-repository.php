@@ -22,13 +22,17 @@ try {
     check(false, 'Duplicate service request rejected');
 } catch (ConflictException $error) {
     check(array_keys($error->fields) === ['email', 'phone'], 'Both duplicate fields identified');
+    check($error->fields === [
+        'email' => 'Este email ya está registrado.',
+        'phone' => 'Este teléfono ya está registrado.',
+    ], 'Duplicates describe each rejected field without format errors');
 }
 // Bypass precheck to verify the actual race-conflict recovery path.
 try {
     $repository->create(new PersonData('Ana', "O'HARA@EXAMPLE.COM", null));
     check(false, 'Database conflict translated');
 } catch (ConflictException $error) {
-    check(isset($error->fields['email']), 'UNIQUE violation translated to field conflict');
+    check($error->fields === ['email' => 'Este email ya está registrado.'], 'UNIQUE violation translated to precise field conflict');
 }
 for ($i = 0; $i < 16; $i++) {
     $service->create(['name' => 'Ana', 'email' => 'person' . $i . '@example.com']);

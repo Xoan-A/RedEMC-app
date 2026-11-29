@@ -11,11 +11,14 @@
     "maxLength": 254,
     "localMaxLength": 64,
     "required": "Ingresá un email.",
-    "invalid": "Ingresá un email válido, sin espacios.",
+    "invalid": "Ingresá un email con formato válido, por ejemplo nombre@ejemplo.com.",
+    "whitespace": "El email no puede contener espacios, tabulaciones ni saltos de línea.",
+    "tooLong": "El email puede tener hasta 254 caracteres.",
+    "localTooLong": "La parte del email anterior a @ puede tener hasta 64 caracteres.",
     "unsupported": "Este formulario no admite direcciones de email con caracteres internacionales."
   },
   "phone": {
     "pattern": "09[0-9]{7}",
-    "invalid": "El teléfono debe tener 9 dígitos y comenzar con 09, sin espacios ni +598."
+    "invalid": "El teléfono debe tener exactamente 9 dígitos y comenzar con 09, sin espacios, guiones ni +598."
   }
 }

@@ -36,7 +36,14 @@ test('HTTP contract, pagination, concurrency and security', async (t) => {
     await t.test('rejects bypassed validation and malformed types', async () => {
         let response = await client.post({ name: ' ', email: 'invalid', phone: '+59897680102' });
         assert.equal(response.status, 422);
-        assert.deepEqual(Object.keys((await response.json()).error.fields), ['name', 'email', 'phone']);
+        const fields = {
+            name: 'Ingresá tu nombre.',
+            email: 'Ingresá un email con formato válido, por ejemplo nombre@ejemplo.com.',
+            phone: 'El teléfono debe tener exactamente 9 dígitos y comenzar con 09, sin espacios, guiones ni +598.'
+        };
+        assert.deepEqual((await response.json()).error, {
+            code: 'validation_failed', message: 'Revisá los campos indicados. ' + Object.values(fields).join(' '), fields
+        });
         for (const data of [{ ...person('array'), email: [] }, { ...person('null'), phone: null }, { ...person('unknown'), id: 99 }]) {
             response = await client.post(data);
             assert.equal(response.status, 400);
@@ -102,7 +109,11 @@ test('HTTP contract, pagination, concurrency and security', async (t) => {
     await t.test('rejects duplicates outside current page, ignoring email case', async () => {
         const duplicate = await client.post({ ...person('seed0'), email: person('seed0').email.toUpperCase() });
         assert.equal(duplicate.status, 409);
-        assert.ok((await duplicate.json()).error.fields.email);
+        assert.deepEqual((await duplicate.json()).error, {
+            code: 'duplicate_data',
+            message: 'Revisá los campos indicados. Este email ya está registrado.',
+            fields: { email: 'Este email ya está registrado.' }
+        });
     });
     await t.test('concurrent email inserts return one 201 and one 409', async () => {
         const other = await session();
@@ -115,6 +126,9 @@ test('HTTP contract, pagination, concurrency and security', async (t) => {
         const phone = '09' + String(Date.now()).slice(-7);
         const results = await Promise.all([client.post(person('phoneone', phone)), other.post(person('phonetwo', phone))]);
         assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
+        const error = (await results.find(response => response.status === 409).json()).error;
+        assert.deepEqual(error.fields, { phone: 'Este teléfono ya está registrado.' });
+        assert.equal(error.message, 'Revisá los campos indicados. Este teléfono ya está registrado.');
     });
     await t.test('SQL punctuation is stored as data, HTML is rejected', async () => {
         const apostrophe = person('apostrophe');

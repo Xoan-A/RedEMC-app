@@ -163,7 +163,16 @@
         var input = $('#' + field).toggleClass('is-invalid', Boolean(message));
         if (message) input.attr('aria-invalid', 'true');
         else input.removeAttr('aria-invalid');
-        $('#' + field + '-error').text(message || '');
+        input.attr('aria-describedby', field + (message ? '-error' : '-help'));
+        $('#' + field + '-help').prop('hidden', Boolean(message));
+        $('#' + field + '-error').text(message || '').prop('hidden', !message);
+    }
+
+    function validationStatus() {
+        var messages = FIELDS.map(function (field) { return $('#' + field + '-error').text(); })
+            .filter(function (message) { return message !== ''; });
+        status(messages.length ? 'Revisá los campos indicados para agregar la persona. ' + messages.join(' ') : '',
+            messages.length ? 'error' : null);
     }
 
     function validateForm() {
@@ -203,8 +212,7 @@
         }
         fieldError(field, message);
         if (validationFeedback) {
-            var hasErrors = $('#person-form .is-invalid').length > 0;
-            status(hasErrors ? 'Revisá los campos indicados para agregar la persona.' : '', hasErrors ? 'error' : null);
+            validationStatus();
         }
     }
 
@@ -252,7 +260,8 @@
         var error = xhr.responseJSON && xhr.responseJSON.error;
         if (xhr.status === 409 || xhr.status === 422) {
             var field = fieldErrors(error ? error.fields : {}, rejectedData);
-            status(error ? error.message : 'Revisá los campos indicados.', 'error');
+            if (field) validationStatus();
+            else status(error ? error.message : 'No pudimos validar los datos. Tus datos se conservaron.', 'error');
             return { field: field };
         }
         if (xhr.status === 403 && error && error.code === 'csrf_failed') {
@@ -315,7 +324,7 @@
         if (Object.keys(result.fields).length > 0) {
             var invalidField = fieldErrors(result.fields);
             if (invalidField) document.getElementById(invalidField).focus();
-            status('Revisá los campos indicados para agregar la persona.', 'error');
+            validationStatus();
             return;
         }
         savePerson(result.data);

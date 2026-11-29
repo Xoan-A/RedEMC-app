@@ -37,7 +37,8 @@ h2 { font-size: 1.4rem; font-weight: 650; letter-spacing: -.025em; margin: .45re
 .form-control::placeholder { color: #657b7e; }
 .form-control:focus { border-color: var(--teal); box-shadow: 0 0 0 .2rem #10645d24; background: #fff; }
 .field-help { color: var(--muted); font-size: .875rem; margin-top: .45rem; }
-.invalid-feedback { font-size: .875rem; color: #a52332; margin-top: .45rem; }
+.invalid-feedback { display: block; font-size: .875rem; color: #a52332; margin-top: .45rem; }
+.field-help, .invalid-feedback, .status-message { overflow-wrap: anywhere; }
 .form-control.is-invalid { border-color: #b62639; background-image: none; }
 .btn { border-radius: .65rem; font-size: .9375rem; font-weight: 600; }
 .btn-primary { --bs-btn-bg: var(--teal); --bs-btn-border-color: var(--teal); --bs-btn-hover-bg: var(--teal-dark); --bs-btn-hover-border-color: var(--teal-dark); --bs-btn-active-bg: var(--teal-dark); --bs-btn-active-border-color: var(--teal-dark); --bs-btn-disabled-bg: var(--teal); --bs-btn-disabled-border-color: var(--teal); }

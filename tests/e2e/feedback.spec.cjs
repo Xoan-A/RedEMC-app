@@ -10,9 +10,53 @@ function address() {
 }
 async function expectClear(page, field) {
     await expect(page.locator('#' + field + '-error')).toBeEmpty();
+    await expect(page.locator('#' + field + '-error')).toBeHidden();
     await expect(page.locator('#' + field)).not.toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#' + field)).not.toHaveClass(/is-invalid/);
+    await expect(page.locator('#' + field + '-help')).toBeVisible();
+    await expect(page.locator('#' + field)).toHaveAttribute('aria-describedby', field + '-help');
 }
+
+test('cada error local describe la causa y reemplaza la ayuda sin perder otros campos', async ({ page }) => {
+    await ready(page);
+    let posts = 0;
+    page.on('request', request => {
+        if (request.url().includes('/api/people.php') && request.method() === 'POST') posts++;
+    });
+    const cases = [
+        { name: '   ', email: '', phone: '', fields: {
+            name: 'Ingresá tu nombre.', email: 'Ingresá un email.'
+        } },
+        { name: 'Ana3', email: 'ana.example.com', phone: '+59897680102', fields: {
+            name: 'El nombre solo puede contener letras y espacios.',
+            email: 'Ingresá un email con formato válido, por ejemplo nombre@ejemplo.com.',
+            phone: 'El teléfono debe tener exactamente 9 dígitos y comenzar con 09, sin espacios, guiones ni +598.'
+        } },
+        { name: 'María Núñez', email: 'ana perez@example.com', phone: '', fields: {
+            email: 'El email no puede contener espacios, tabulaciones ni saltos de línea.'
+        } },
+        { name: 'María Núñez', email: 'josé@example.com', phone: '', fields: {
+            email: 'Este formulario no admite direcciones de email con caracteres internacionales.'
+        } }
+    ];
+    for (const data of cases) {
+        for (const field of ['name', 'email', 'phone']) await page.locator('#' + field).fill(data[field]);
+        await page.locator('#save-button').click();
+        await expect(page.locator('#form-status')).toHaveText(
+            'Revisá los campos indicados para agregar la persona. ' + Object.values(data.fields).join(' '));
+        await expect(page.locator('#' + Object.keys(data.fields)[0])).toBeFocused();
+        for (const field of ['name', 'email', 'phone']) {
+            await expect(page.locator('#' + field)).toHaveValue(data[field]);
+            if (data.fields[field]) {
+                await expect(page.locator('#' + field + '-error')).toHaveText(data.fields[field]);
+                await expect(page.locator('#' + field + '-error')).toBeVisible();
+                await expect(page.locator('#' + field + '-help')).toBeHidden();
+                await expect(page.locator('#' + field)).toHaveAttribute('aria-describedby', field + '-error');
+            } else await expectClear(page, field);
+        }
+    }
+    expect(posts).toBe(0);
+});
 
 test('corregir errores locales actualiza solo el campo editado sin solicitudes ni cambios de foco', async ({ page }) => {
     await ready(page);
@@ -75,13 +119,25 @@ test('duplicados se retiran solo al cambiar el dato y se comprueban nuevamente a
     await page.locator('#email').fill(email);
     await page.locator('#phone').fill(phone);
     await page.locator('#save-button').click();
-    await expect(page.locator('#email-error')).toContainText('ya está registrado');
-    await expect(page.locator('#phone-error')).toContainText('ya está registrado');
+    await expect(page.locator('#email-error')).toHaveText('Este email ya está registrado.');
+    await expect(page.locator('#phone-error')).toHaveText('Este teléfono ya está registrado.');
+    await expect(page.locator('#email-error')).toBeVisible();
+    await expect(page.locator('#phone-error')).toBeVisible();
+    await expect(page.locator('#email-help')).toBeHidden();
+    await expect(page.locator('#phone-help')).toBeHidden();
+    await expect(page.locator('#email')).toHaveAttribute('aria-describedby', 'email-error');
+    await expect(page.locator('#form-status')).toContainText('Este email ya está registrado. Este teléfono ya está registrado.');
+    await expect(page.locator('#form-status')).not.toContainText('sin espacios');
+    await expect(page.locator('#name')).toHaveValue('María');
+    await expect(page.locator('#email')).toHaveValue(email);
+    await expect(page.locator('#phone')).toHaveValue(phone);
     await page.locator('#email').fill(email.toUpperCase());
     await expect(page.locator('#email-error')).toContainText('ya está registrado');
     await page.locator('#email').fill(address());
     await expectClear(page, 'email');
     await expect(page.locator('#phone-error')).toContainText('ya está registrado');
+    await expect(page.locator('#form-status')).not.toContainText('Este email ya está registrado.');
+    await expect(page.locator('#form-status')).toContainText('Este teléfono ya está registrado.');
     await page.locator('#phone').fill('123');
     await expect(page.locator('#phone-error')).toContainText('9 dígitos');
     await page.locator('#phone').fill('');

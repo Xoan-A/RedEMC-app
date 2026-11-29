@@ -23,12 +23,11 @@
         if (email === '') {
             return rules.required;
         }
+        if (/[ \t\r\n\f\v]/.test(email)) return rules.whitespace;
         if (/[^\x00-\x7F]/.test(email)) return rules.unsupported;
-        if (email.length > rules.maxLength || email.split('@')[0].length > rules.localMaxLength
-            || !matches(rules.pattern, email)) {
-            return rules.invalid;
-        }
-        return null;
+        if (email.length > rules.maxLength) return rules.tooLong;
+        if (email.split('@')[0].length > rules.localMaxLength) return rules.localTooLong;
+        return matches(rules.pattern, email) ? null : rules.invalid;
     }
 
     function validate(input, rules) {

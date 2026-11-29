@@ -37,7 +37,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "required"
+    }
   },
   {
     "label": "nombre espacios",
@@ -48,7 +51,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "required"
+    }
   },
   {
     "label": "nombre guion",
@@ -59,7 +65,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "invalid"
+    }
   },
   {
     "label": "nombre apóstrofe",
@@ -70,7 +79,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "invalid"
+    }
   },
   {
     "label": "nombre número",
@@ -81,7 +93,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "invalid"
+    }
   },
   {
     "label": "nombre newline",
@@ -92,7 +107,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "invalid"
+    }
   },
   {
     "label": "nombre tab",
@@ -103,7 +121,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "invalid"
+    }
   },
   {
     "label": "nombre NBSP",
@@ -114,7 +135,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "invalid"
+    }
   },
   {
     "label": "nombre XSS",
@@ -125,7 +149,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "invalid"
+    }
   },
   {
     "label": "nombre largo",
@@ -136,7 +163,10 @@
     },
     "errors": [
       "name"
-    ]
+    ],
+    "messages": {
+      "name": "tooLong"
+    }
   },
   {
     "label": "nombre límite",
@@ -192,7 +222,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "required"
+    }
   },
   {
     "label": "email inválido ana.example.com",
@@ -203,7 +236,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido a@@example.com",
@@ -214,7 +250,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido a..b@example.com",
@@ -225,7 +264,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido .ana@example.com",
@@ -236,7 +278,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido ana.@example.com",
@@ -247,7 +292,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido  ana@example.com",
@@ -258,7 +306,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "whitespace"
+    }
   },
   {
     "label": "email inválido ana@example.com ",
@@ -269,7 +320,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "whitespace"
+    }
   },
   {
     "label": "email inválido ana@example.com\n",
@@ -280,7 +334,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "whitespace"
+    }
   },
   {
     "label": "email inválido josé@example.com",
@@ -291,7 +348,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "unsupported"
+    }
   },
   {
     "label": "email inválido ana@mañana.com",
@@ -302,7 +362,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "unsupported"
+    }
   },
   {
     "label": "email inválido ana@localhost",
@@ -313,7 +376,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido ana@-example.com",
@@ -324,7 +390,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido ana@example-.com",
@@ -335,7 +404,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido ana@ex_ample.com",
@@ -346,7 +418,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
@@ -357,7 +432,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "localTooLong"
+    }
   },
   {
     "label": "email inválido a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com",
@@ -368,7 +446,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "invalid"
+    }
   },
   {
     "label": "email inválido a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.com",
@@ -379,7 +460,10 @@
     },
     "errors": [
       "email"
-    ]
+    ],
+    "messages": {
+      "email": "tooLong"
+    }
   },
   {
     "label": "teléfono inválido  ",
@@ -390,7 +474,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido  097680102",
@@ -401,7 +488,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido 097680102 ",
@@ -412,7 +502,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido +59897680102",
@@ -423,7 +516,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido 097-680-102",
@@ -434,7 +530,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido 097 680 102",
@@ -445,7 +544,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido 087680102",
@@ -456,7 +558,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido 09768010",
@@ -467,7 +572,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido 0976801020",
@@ -478,7 +586,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido 097680102\n",
@@ -489,7 +600,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono inválido 09１２３４５６７",
@@ -500,7 +614,10 @@
     },
     "errors": [
       "phone"
-    ]
+    ],
+    "messages": {
+      "phone": "invalid"
+    }
   },
   {
     "label": "teléfono omitido",
@@ -521,6 +638,95 @@
       "name",
       "email",
       "phone"
-    ]
+    ],
+    "messages": {
+      "name": "required",
+      "email": "invalid",
+      "phone": "invalid"
+    }
+  },
+  {
+    "label": "email solo espacios",
+    "input": {
+      "name": "Ana",
+      "email": "   ",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ],
+    "messages": {
+      "email": "whitespace"
+    }
+  },
+  {
+    "label": "email espacio interior",
+    "input": {
+      "name": "Ana",
+      "email": "ana perez@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ],
+    "messages": {
+      "email": "whitespace"
+    }
+  },
+  {
+    "label": "email tab interior",
+    "input": {
+      "name": "Ana",
+      "email": "ana\t@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ],
+    "messages": {
+      "email": "whitespace"
+    }
+  },
+  {
+    "label": "email espacio no ASCII",
+    "input": {
+      "name": "Ana",
+      "email": "ana @example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ],
+    "messages": {
+      "email": "unsupported"
+    }
+  },
+  {
+    "label": "email marca BOM",
+    "input": {
+      "name": "Ana",
+      "email": "ana﻿@example.com",
+      "phone": ""
+    },
+    "errors": [
+      "email"
+    ],
+    "messages": {
+      "email": "unsupported"
+    }
+  },
+  {
+    "label": "obligatorios omitidos",
+    "input": {
+      "phone": ""
+    },
+    "errors": [
+      "name",
+      "email"
+    ],
+    "messages": {
+      "name": "required",
+      "email": "required"
+    }
   }
 ]

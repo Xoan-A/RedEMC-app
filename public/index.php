@@ -74,24 +74,24 @@ try {
                         <div class="field-group">
                             <label class="form-label" for="name">Nombre <span class="required-mark" aria-hidden="true">*</span></label>
                             <input class="form-control" id="name" name="name" type="text" autocomplete="name"
-                                maxlength="120" required aria-describedby="name-help name-error" placeholder="Ej.: María Núñez">
+                                maxlength="120" required aria-describedby="name-help" placeholder="Ej.: María Núñez">
                             <div class="field-help" id="name-help">Solo letras y espacios.</div>
-                            <div class="invalid-feedback" id="name-error"></div>
+                            <div class="invalid-feedback" id="name-error" hidden></div>
                         </div>
                         <div class="field-group">
                             <label class="form-label" for="email">Email <span class="required-mark" aria-hidden="true">*</span></label>
                             <input class="form-control" id="email" name="email" type="email" inputmode="email"
                                 autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254"
-                                required aria-describedby="email-help email-error" placeholder="nombre@ejemplo.com">
-                            <div class="field-help" id="email-help">Ingresá una dirección de email sin espacios.</div>
-                            <div class="invalid-feedback" id="email-error"></div>
+                                required aria-describedby="email-help" placeholder="nombre@ejemplo.com">
+                            <div class="field-help" id="email-help">Ejemplo: nombre@ejemplo.com. Debe ser único.</div>
+                            <div class="invalid-feedback" id="email-error" hidden></div>
                         </div>
                         <div class="field-group">
                             <label class="form-label d-flex justify-content-between" for="phone">Teléfono <span class="optional-label">Opcional</span></label>
                             <input class="form-control" id="phone" name="phone" type="tel" inputmode="numeric"
-                                autocomplete="tel-national" aria-describedby="phone-help phone-error" placeholder="097680102">
-                            <div class="field-help" id="phone-help">9 dígitos, comienza con 09. Sin espacios ni +598.</div>
-                            <div class="invalid-feedback" id="phone-error"></div>
+                                autocomplete="tel-national" aria-describedby="phone-help" placeholder="097680102">
+                            <div class="field-help" id="phone-help">9 dígitos, comienza con 09. Sin espacios, guiones ni +598.</div>
+                            <div class="invalid-feedback" id="phone-error" hidden></div>
                         </div>
                         <button class="btn btn-primary save-button w-100" id="save-button" type="submit" disabled>
                             <span class="spinner-border spinner-border-sm me-2" id="save-spinner" aria-hidden="true" hidden></span>

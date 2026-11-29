@@ -60,7 +60,7 @@ No insertar otros contactos entre create/check: el verificador busca el registro
 | Persistencia y concurrencia | Confirmar que el alta se guarda en MySQL antes del 201, fecha completa asignada en DB y UNIQUE como autoridad frente a altas simultaneas. Permitir varios telefonos ausentes como NULL. |
 | Listado y paginacion | Maximo ocho tarjetas, orden por fecha e id descendentes, navegacion Ajax y alta propia al principio desde cualquier pagina. Una respuesta vieja no debe pisar el alta. |
 | Contrato HTTP | Probar metodos, parametros, campos desconocidos, JSON/tipos, media type y errores por campo. El 413 debe contener un unico JSON de Apache/PHP incluso con transferencia chunked y cuerpos mayores al limite PHP. |
-| Feedback y red | Conservar inputs ante error; retirar mensajes obsoletos al corregir sin solicitudes por tecla. Mantener el rechazo del mismo valor normalizado. Diferenciar guardado incierto de rechazo y no reenviar POST automaticamente. |
+| Feedback y red | Cada mensaje debe corresponder a la causa: obligatorio, formato, espacios, longitud, perfil ASCII o duplicado. El resumen debe incluir los errores activos; ocultar la ayuda general del campo rechazado y asociar solo su error con aria-describedby. Restaurar la ayuda al corregir, conservar inputs y retirar mensajes obsoletos sin solicitudes por tecla. Mantener el rechazo del mismo valor normalizado. Diferenciar guardado incierto de rechazo, sesion/origen, cuerpo excesivo y cuota; no reenviar POST automaticamente. |
 | Sesion y foco | Distinguir csrf_failed de origin_mismatch. Renovar solo un token rechazado; conservar campos y mostrar la direccion correcta para origen incorrecto. Verificar GET/HEAD inicial por IP con 302 antes de crear cookie, y ausencia de recargas al guardar o rechazar duplicados. Habilitar campos antes de enfocarlos y enfocar el nuevo primer registro tras el alta. |
 | Actualizacion automatica | Probar 30 segundos activos, pausa al ocultar/desenfocar, un GET al regresar, sin solicitudes superpuestas ni intervalos acumulados. Conservar pagina, formulario, foco y scroll; respetar backoff y Retry-After. |
 | Rate limiter | Verificar cuotas por metodo, contador compartido, expiracion, limpieza acotada y rechazos concurrentes. Cookies o cabeceras reenviadas no confiables no deben evadir la cuota. Health/CSRF deben seguir disponibles. |
@@ -72,7 +72,8 @@ No insertar otros contactos entre create/check: el verificador busca el registro
 
 - Probar resultados observables y casos limite relevantes. No exportar funciones privadas ni duplicar la implementacion solo para poder probarla.
 - Usar MySQL real en integracion y probar conflictos concurrentes con sesiones distintas.
-- Mantener fixtures comunes para las reglas PHP/JS; un cambio de perfil debe revisar ambos lados y los mensajes.
+- Mantener fixtures comunes para las reglas PHP/JS; comprobar el motivo del error ademas de los campos rechazados. Un cambio de perfil debe revisar ambos lados y los mensajes.
+- Comprobar que los errores sean realmente visibles en los tres motores, no solo que exista texto en el DOM. Probar ayuda/error y su descripcion accesible antes de validar, durante el rechazo y despues de corregir; revisar mensajes largos con texto al 200%.
 - Esperar estados verificables, no pausas arbitrarias. Simular tiempos de polling con reloj controlado y actividad con eventos, separando esa evidencia de las pruebas manuales del sistema operativo.
 - Aislar el caso de conservacion de scroll de las animaciones nativas de preparacion con movimiento reducido. Mantener comparacion exacta; no agregar tolerancias o reintentos para ocultar fallas.
 - Si aparece una falla intermitente, investigar y comparar con la version anterior antes de atribuirla al cambio. No modificar produccion solo para acomodar una prueba.
@@ -81,7 +82,7 @@ No insertar otros contactos entre create/check: el verificador busca el registro
 ## Validacion manual y publica
 
 1. Levantar app y abrir desde Docker Desktop o http://127.0.0.1:8080: debe llegar a http://localhost:8080 antes de mostrar el formulario. Hacer un alta, comprobar el primer lugar sin recarga del documento y recargar manualmente para verificar persistencia.
-2. Probar obligatorios vacios, nombre con tildes, email repetido variando mayusculas y telefonos invalidos/repetidos. Verificar mensajes claros sin perder otros campos.
+2. Probar obligatorios vacios/solo espacios, nombre con tildes, email con formato incorrecto/espacios/caracteres internacionales, email repetido variando mayusculas y telefonos invalidos/repetidos. Un duplicado debe indicar que ya esta registrado, sin presentar una correccion de formato. Verificar resumen, error visible, foco y conservacion de otros campos; al corregir, restaurar la ayuda y retirar solo los errores resueltos.
 3. Superar ocho contactos, navegar a pagina dos y agregar otro; comprobar retorno al inicio y foco en la tarjeta nueva.
 4. Abrir dos ventanas. Agregar en una y comprobar la actualizacion en la otra al volver o tras 30 segundos activos. Revisar tambien Alt+Tab real y pausa al ocultar la pestana.
 5. Recorrer el formulario solo con teclado, usar el enlace de salto y comprobar movil/texto ampliado. Si se dispone, revisar Safari real, dispositivo fisico y lector de pantalla.

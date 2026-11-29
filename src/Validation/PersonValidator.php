@@ -69,15 +69,19 @@ final class PersonValidator
         if ($email === '') {
             return $this->rules['email']['required'];
         }
+        if (preg_match('/[ \t\r\n\f\v]/', $email)) {
+            return $this->rules['email']['whitespace'];
+        }
         if (preg_match('/[^\x00-\x7F]/', $email)) {
             return $this->rules['email']['unsupported'];
         }
-        if (strlen($email) > $this->rules['email']['maxLength']
-            || strlen(explode('@', $email, 2)[0]) > $this->rules['email']['localMaxLength']
-            || !$this->matches('email', $email)) {
-            return $this->rules['email']['invalid'];
+        if (strlen($email) > $this->rules['email']['maxLength']) {
+            return $this->rules['email']['tooLong'];
         }
-        return null;
+        if (strlen(explode('@', $email, 2)[0]) > $this->rules['email']['localMaxLength']) {
+            return $this->rules['email']['localTooLong'];
+        }
+        return $this->matches('email', $email) ? null : $this->rules['email']['invalid'];
     }
 
     private function matches(string $field, string $value): bool
